@@ -234,7 +234,12 @@ IWL_sf$species = tolower(IWL_sf$species)
 ## CLEANED, CURRENT PI CHARTER GRAB -------------------------------------------
 
 #LOAD IN PI CHARTER SUPPLEMENTAL FOR AQUATIC PLANTS
-piCharterSupp_sf = readRDS("inputs/Dynamic/PI_Charter-current.rds")
+piCharterSupp_sf = readRDS("inputs/Dynamic/PI_Charter-current.rds") %>% 
+  filter_out(.by = c(DOW, species),
+             yearly_status == "negative") %>% 
+  filter(.by = c(DOW, species), #***FOR NOW, TEMPORARILY, MUST APPLY THE FILTERING THAT USED TO BE DONE UPSTREAM. WILL HAPPEN ON THE FLY INSTEAD ONCE EXTIPATION TRACKING IS ACTIVATED.
+         year == min(year[yearly_status == "positive"])) %>% 
+  select(-yearly_status, -last_neg_year)
 
 IWL_allSources = bind_rows(IWL_sf, piCharterSupp_sf)
 
@@ -261,7 +266,12 @@ download.file(
   mode = "wb"
 )
 
-EM_current = readRDS(EM_file)
+EM_current = readRDS(EM_file) %>% 
+  filter_out(.by = c(DOW, species, geometry), #ALSO NEEDS THE GEOM HERE.
+             yearly_status == "negative") %>% 
+  filter(.by = c(DOW, species), #***FOR NOW, TEMPORARILY, MUST APPLY THE FILTERING THAT USED TO BE DONE UPSTREAM. WILL HAPPEN ON THE FLY INSTEAD ONCE EXTIPATION TRACKING IS ACTIVATED.
+         year == min(year[yearly_status == "positive"])) %>% 
+  select(-yearly_status, -last_neg_year)
 
 unlink(EM_file)
 IWL_allSources = bind_rows(IWL_allSources, EM_current)

@@ -91,27 +91,27 @@ EM_joined = st_join(x = allDat_sf, y = lakesDB,
   st_as_sf(crs = 26915, coords = c("center_utm", "center_u_1")) %>% 
   st_transform(crs = 4326) %>% 
   arrange(DOW, species, year) %>% 
-  mutate(possiblyGone = case_when( #SIMPLIFY INTO VALID OBSERVATIONS VERSUS VALID NON-OBSERVATIONS
-    infestationstatus %in% c("Eradicated") | managementstatus %in% c("Possibly Eradicated") ~ TRUE, #MEGAN LET ME KNOW THAT IN EDDMAPS, NEGATIVES FOR INFESTATION STATUS MIGHT SIMPLY INDICATE MIS-IDED RECORDS. MEANWHILE, FOR MANAGEMENTSTATUS, A "NOT FOUND" IS JUST SEEMINGLY THE SAME THING AS "NEGATIVE" IS FOR PLANTS, BUT FOR ANIMALS. 
+  mutate(possiblyGone = case_when( #SIMPLIFY INTO VALID POSITIVE VERSUS NEGATIVE OBSERVATIONS
+    infestationstatus %in% c("Eradicated") | managementstatus %in% c("Possibly Eradicated") ~ TRUE, #MEGAN LET ME KNOW THAT IN EDDMAPS, NEGATIVES FOR INFESTATION STATUS MIGHT SIMPLY INDICATE MIS-IDED RECORDS. MEANWHILE, FOR MANAGEMENTSTATUS, A "NOT FOUND" IS JUST SEEMINGLY THE SAME THING AS "NEGATIVE" IS FOR PLANTS, BUT FOR ANIMALS. SO, TO BE A NEGATIVE, THESE ARE THE ONLY TWO REASONABLE OPTIONS.
     TRUE ~ FALSE
-  )) %>% 
+  ),
+  .keep = "unused") %>% 
   mutate(.by = c(DOW, species, year),
-        goneNow = case_when( #IF, FOR A GIVEN DOW+SPECIES+YEAR, ALL OBSERVATIONS WERE "NOS", MARK.
-          all(possiblyGone == TRUE) ~ TRUE,
-          TRUE ~ FALSE
-         )) %>% 
-  mutate(.by = c(DOW, species), #FIND LAST SUCH YEAR FOR WBS W/ SUCH MARKS
-         lastGoneYear = {
-           goneYears = year[goneNow & !is.na(year)]
+        yearly_status = case_when( #IF, FOR A GIVEN DOW+SPECIES+YEAR, ALL OBSERVATIONS WERE "NEGATIVES", MARK AS SUCH
+          all(possiblyGone == TRUE) ~ "negative",
+          TRUE ~ "positive"
+         ),
+        .keep = "unused") %>% 
+  mutate(.by = c(DOW, species), #FIND LAST SUCH NEGATIVE YEAR + ALL POSITIVE YEARS.
+         last_neg_year = {
+           goneYears = year[yearly_status == "negative" & !is.na(year)]
            if(length(goneYears) > 0) {
              max(goneYears)
-           } else { -Inf }
+           } else { NA }
          }) %>% 
-  filter(year > lastGoneYear) %>% #FOR THOSE LAKES, FILTER OUT ALL OBSERVATIONS EARLIER IN TIME--WE NEED A POSITIVE AFTER THE LAST NEGATIVE. 
-  filter(.by = c(DOW, species),#THEN, USUAL FILTERING TO FIRST VALID OBSERVATION REMAINING.
-         year == min(year)) %>% 
-  distinct(DOW, species, year, .keep_all = TRUE) %>% #RESOLVE ANY DUPLICATE RECORDS W/IN YEARS
-  select(-c(infestationstatus, managementstatus, possiblyGone, goneNow, lastGoneYear)) #TIDY UP
+  dplyr::filter_out(.by = c(DOW, species, geometry), #NIX ALL OTHER NEGATIVE YEARS, AS ONLY THE MOST RECENT IS RELEVANT. WEIRDLY, NEEDS TO INCLUDE GEOMETRY HERE TO WORK.
+             yearly_status == "negative" & year < last_neg_year) %>% 
+  distinct(DOW, species, year, yearly_status, .keep_all = TRUE) #REMOVE DUPLICATES.
 
 #FILL IN OTHER COLUMNS THE COMBINED OBJECT WILL NEED. 
 EM_joined$source = "EDDMapS Database"

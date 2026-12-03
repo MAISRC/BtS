@@ -185,6 +185,46 @@ tags$header(
 tags$main(
   id = "map_main",
   
+### PURPOSE DIV ---------------------------------------------------------
+
+tags$section(
+  id = "purpose_div",
+  h2("What is \"Beating the Spread\" for?"),
+  
+  tags$span("<i>MAISRC is building \"Beating the Spread\" (BtS for short) to meet a nested set of needs</i>. The most foundational need is..."),
+  tags$h3("As complete a record of what Minnesota waterbodies are infested with what aquatic invasive species (AIS) as possible."),
+  tags$h4("Why do we need this?"),
+  tags$ul("For a few reasons, including:",
+    tags$li("To know what waterbodies need protection, study, and/or management."),
+    tags$li("To have an accurate accounting of the status of the AIS invasion."),
+    tags$li("To align behaviors with waterbody status (e.g., prioritizing monitoring at uninfested lakes near to infested ones).")
+  ),
+  tags$h4("Isn't this what the state's <a href = 'https://www.dnr.state.mn.us/invasives/ais/infested.html' target - '_blank'> Infested Waters List </a> is for?"),
+  tags$span("Intentionally, no. The Infested Waters List (IWL) is a legally mandated document that pertains to only some specific AIS and is primarily intended for regulatory and permitting purposes, not as a complete records of all confirmed invasions. It also lists many waterbodies as infested only because they share a natural connection to other, infested waterbodies, regardless of whether any such infestations have been confirmed. So, BtS pulls other sources of data to supplement the IWL.<br>"),
+  tags$span("Once we have a more comprehensive records of what invasions are known, we can ask..."),
+  tags$h3("How incomplete is our knowledge of Minnesota's invasion status?"),
+  tags$span("There is virtually no chance we know of every invasion yet! That'd require perfect monitoring of every waterbody for every invasive species at every moment."),
+  tags$ul("However, once we've compiled every invasion we do know about, we can...",
+          tags$li("More easily identify gaps in reporting and"),
+          tags$li("Better coordinate surveillance in areas of increased risk.")),
+  tags$span("As such, a second need BtS is designed to meet is to <strong>incentivize and support more thorough surveillance and reporting of aquatic invasions in the state</strong>.<br><br>"),
+  tags$span("A third need BtS is intended to meet is..."),
+  tags$h3("Identifying how rates of new invasions are changing over time."),
+  tags$span("Only with a thorough accounting of what waterbodies are infested with which invasions and when these invasions may have occurred can we explore how Minnesota's invasion by AIS has progressed to date. Critically, we might wonder if the rate of new invasions is increasing or decreasing and at what pace.<br><br>"),
+  tags$span("One possible reason for a decrease in the rate of new infestations would be...<br><br>"),
+  tags$h3("The state is becoming saturated with invasives"),
+  tags$span("Prevention only can be effective if there is something to prevent! If all habitable waterbodies were to already have every possible invader, they'd be \"fully invaded\" and no further prevention could have an impact. With a more complete invasion record, we can more confidently estimate how close to \"fully saturated\" with invasions we are and thus how much marginal benefit additional AIS spread prevention could have."),
+  tags$span("Speaking of benefits of AIS spread prevention, that relates to the last need BtS is designed to serve..."),
+  tags$h3("We need to estimate the benefit (if any) of AIS spread prevention and management."),
+  tags$ul("To evaluate the effectiveness of our anti-AIS efforts, we need two streams of data: ",
+          tags$li("Measures of our efforts (e.g., how many watercraft inspections have we done?) and"),
+          tags$li("Measures of outcomes (e.g., how has the rate of new invasions changed?)")
+  ),
+  tags$span("By compiling as complete a record of outcomes (invasions) as we can, BtS can enable investigations of the impact, if any, of our AIS prevention and management--provided that we can also compile relevant records of our efforts!"),
+  tags$span("In each section of the BtS dashboard that follows, you'll be able to see our current comprehensive record of known invasions to date, to report new or unreported invasions, examine changes in new known invasions over time, predict the current level of invasion saturation in the state, and analyze whether AIS prevention and management is working to slow the spread of new invasions. You'll also be able to consider the (many!) assumptions we must grapple with to ask these questions.")
+  
+),
+  
 ### INFESTATION MAP DIV ---------------------------------------------------------
 
 tags$section(
@@ -501,7 +541,7 @@ br(),
 #Insert a footer with links, contact info, funding credits, and current version number.
 tags$footer(
 HTML("<br>Beating The Spread was created by the Minnesota Aquatic Invasive Species Research Center at the University of Minnesota by <address><a href='mailto:bajcz003@umn.edu'>Dr. Alex Bajcz (bajcz003@umn.edu)</a></address>.<br>
-App last updated Nov. 30 2026. Version 0.0.13.<br>
+App last updated Dec. 3 2026. Version 0.0.14.<br>
 Funding for this work was provided by the Minnesota Environment and Natural Resources Trust Fund as recommended by the Minnesota Aquatic Invasive Species Research Center and the Legislative-Citizen Commission on Minnesota Resources, and the State of Minnesota.<br><br>"), 
 id = "footerText",
 style = "min-width: 320px;"
