@@ -59,11 +59,14 @@ h3 {
   color: #7a0019;
   font-style: italic;
   padding-right: 2%;
+  font-size: 125%;
+  margin-bottom: 10px;
 }
 
 /* MY APPS DON'T ALWAYS GO AS DEEP AS H4 HEADERS BUT WE CAN USE THIS RULE TO ADJUST THEM ALL. */
 h4 {
-  
+  font-size: 105%;
+  font-weight: bold;
 }
 
 /* ANY APPS THAT HAVE A MENU BAR OR A SET OF TABS THAT CAN BE CLICKED TO DIRECT USERS ELSEWHERE IN THE APP OR ON THE WEB SHOULD USE A NAV ELEMENT TO DISTINGUISH THIS. THIS RULE ADJUSTS THE APPEARANCE OF SUCH AN ELEMENT. */
@@ -136,6 +139,10 @@ div.modal-header {
 /* SOMETIMES, WITH WAITERS, YOU NEED TO ADJUST THEIR EXACT LOCATIONS A LITTLE TO GET THEM TO ALIGN WITH THE ELEMENTS THEY HIDE. THIS RULE ALLOWS FOR THAT. */
 .waiter-overlay.waiter-local {
   left: 0 !important;  
+}
+
+p {
+  margin: 15px;
 }
 
 
@@ -419,9 +426,41 @@ p.inline-tooltips {
   max-width: 450px !important;
 }
 
-section#saturation_explainer {
+section#saturation_explainer, div#purpose_explainer {
   border: 2px solid #900021;
   border-radius: 15px;
   padding: 15px;
   margin-bottom: 15px;
+  max-width: 80%;
+}
+
+div#purpose_explainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+button.section-buttons {
+  display: flex;
+  height: 110%;
+  justify-content: center;
+  align-items: center;
+  max-width: 80%;
+}
+
+button.subsection-buttons {
+  display: flex;
+  height: 110%;
+  justify-content: center;
+  align-items: center;
+  max-width: 90%;
+}
+
+/* KEEPS THE ICONS AND LABELS ALIGNED VERTICALLY */
+button.section-buttons h2,
+button.subsection-buttons h3 {
+  margin: 0;
+  display: block;
 }

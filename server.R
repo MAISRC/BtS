@@ -8,6 +8,7 @@ shinyServer(function(input, output, session) {
   curr_sat_sf = reactiveVal(startingDF) #LESS FILTERED VERSION FOR CALCULATING SATURATION
   habitability_debounced = debounce(reactive({input$habitability_selector}), 350) #THESE OVERREACT A BIT TO SLOW TYPING OTHERWISE  
   known_debounced = debounce(reactive({input$known_selector}), 350)
+  acres_debounced = debounce(reactive({input$exclude_small_wbs}), 350)
   map4download = reactiveVal(FALSE) #A COPY OF THE RENDERED MAP
   chgovertime_download = reactiveVal(FALSE) #A COPY OF THE RENDERED CHANGE OVER TIME GRAPH.
   satovertime_download = reactiveVal(FALSE) #A COPY OF THE RENDERED CHANGE IN SATURATION OVER TIME GRAPH.
@@ -333,13 +334,12 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
     list(input$infest_years, 
                     input$infest_spp, 
                     input$exclude_conns, 
-                    input$exclude_last_unknowns,
                     input$infest_ctys, 
                     input$infest_source, 
                     input$wb_types,
                     input$exclude_noaccess, 
                     input$exclude_rares,
-                    input$exclude_small_wbs
+                    acres_debounced(),
                     ), {
                       
                       if(any(length(input$infest_spp) == 0,
@@ -361,13 +361,12 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
       filter(
              species %in% input$infest_spp,
              if(input$exclude_conns == TRUE) { connected == FALSE } else { TRUE },
-             if(input$exclude_last_unknowns == TRUE) { traj != "unknown" } else { TRUE },
              COUNTY %in% input$infest_ctys,
              source %in% input$infest_source,
              wb_class %in% input$wb_types,
              if(input$exclude_noaccess == TRUE) { DOW %in% pub_accesses } else { TRUE },
              if(input$exclude_rares == TRUE) { species %in% setdiff(unique(species), rares) } else { TRUE }, #IF WE'RE EXCLUDING RARES, SPECIES HAS TO BE W/IN SET THAT DOESN'T INCLUDE ANY OF THE RARE ONES.
-             if(input$exclude_small_wbs == TRUE) { LAKE_SIZE >= 10 } else { TRUE }
+             LAKE_SIZE >= acres_debounced()
              ) %>% 
       filter(year == min(year), .by = c(DOW, species)) %>% #MUCH AS IN GLOBAL.R, THIS COMMAND WILL RESOLVE THE COLLISIONS SUCH THAT, OF THE SOURCES SELECTED, ONLY THE VERY FIRST RECORD CHRONOLOGICALLY WILL WIN. WE MUST DO THIS *AFTER* FILTERING BY SOURCE BUT *BEFORE* FILTERING BY YEAR (BELOW)
       distinct(year, DOW, species, .keep_all = TRUE)
@@ -411,9 +410,8 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
          input$infest_years, #THIS ONE IS NEEDED TO CHANGE THE X-AXIS SCALE ON THE GRAPH.
          input$infest_ctys, #ALSO CHANGES THE DENOMINATOR (IF A COUNTY HAS NO RECORDS IN THE SELECTED TIME FRAME),
          input$wb_types, #THIS WOULD ALSO CHANGE THE DENOMINATOR I THINK?
-         input$exclude_small_wbs, #I THINK THIS ONE WOULD ALSO REDUCE THE DENOMINATOR.
+         acres_debounced(), #I THINK THIS ONE WOULD ALSO REDUCE THE DENOMINATOR.
          input$exclude_noaccess, #ALSO CAN CHANGE THE DENOMINATOR BY CREATING A LOT MORE COUNTIES THAT MIGHT BE 0S. 
-         input$exclude_last_unknowns, #A LOT OF RECORDS HAVE THIS STATUS, SO WOULD DEF. ALTER THE NUMERATOR I THINK? 
          habitability_debounced(),
          known_debounced(),
          input$saturation_byarea
@@ -440,7 +438,7 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
     filtered_wbs = lakesDBsimple %>% 
       filter(COUNTY %in% input$infest_ctys,
              wb_class %in% input$wb_types,
-             if(input$exclude_small_wbs) { LAKE_SIZE >= 10 } else { TRUE })
+             LAKE_SIZE >= acres_debounced())
     
     #REDUCE, IF NEEDED, TO ONLY THOSE W/ PUBLIC ACCESSES.
     if(input$exclude_noaccess) {
@@ -776,16 +774,6 @@ observeEvent(input$exclude_rares, {
       
     }
     
-    if("Nonindigenous Aquatic Species (NAS) Database" %in% input$infest_source) {
-      
-      shinyjs::show("exclude_last_unknowns")
-      
-    }  else {
-      
-      shinyjs::hide("exclude_last_unknowns")
-      
-    }
-    
   })
 
   
@@ -844,5 +832,267 @@ observeEvent(input$exclude_rares, {
       htmlwidgets::saveWidget(satovertime_download(), file, selfcontained = TRUE)
     }
   )
+
+# ACCORDIAN OBSERVERS -----------------------------------------------------
+  observeEvent(input$purpose_button, {
+    
+    if(checkIfEven(input$purpose_button)) {
+      
+      shinyjs::hide("purpose_div",
+                    anim = TRUE,
+                    animType = "slide")
+      
+      updateActionButton(session,
+                         "purpose_button",
+                         icon = icon("plus"))
+      
+    } else {
+      
+      shinyjs::show("purpose_div",
+                    anim = TRUE,
+                    animType = "slide")
+      
+      updateActionButton(session,
+                         "purpose_button",
+                         icon = icon("minus"))
+    }
+    
+    toggleAriaExpanded("purpose_button")
+  })
+  
+  observeEvent(input$purpose_one, {
+    
+    if(checkIfEven(input$purpose_one)) {
+      
+      shinyjs::hide("purpose-sub1",
+                    anim = TRUE,
+                    animType = "slide")
+      
+      updateActionButton(session,
+                         "purpose_one",
+                         icon = icon("plus"))
+      
+    } else {
+      
+      shinyjs::show("purpose-sub1",
+                    anim = TRUE,
+                    animType = "slide")
+      
+      updateActionButton(session,
+                         "purpose_one",
+                         icon = icon("minus"))
+    }
+    
+    toggleAriaExpanded("purpose_one")
+  })
+  
+  observeEvent(input$purpose_two, {
+    
+    if(checkIfEven(input$purpose_two)) {
+      
+      shinyjs::hide("purpose-sub2",
+                    anim = TRUE,
+                    animType = "slide")
+      
+      updateActionButton(session,
+                         "purpose_two",
+                         icon = icon("plus"))
+      
+    } else {
+      
+      shinyjs::show("purpose-sub2",
+                    anim = TRUE,
+                    animType = "slide")
+      
+      updateActionButton(session,
+                         "purpose_two",
+                         icon = icon("minus"))
+    }
+    
+    toggleAriaExpanded("purpose_two")
+  })
+  
+  observeEvent(input$purpose_three, {
+    
+    if(checkIfEven(input$purpose_three)) {
+      
+      shinyjs::hide("purpose-sub3",
+                    anim = TRUE,
+                    animType = "slide")
+      
+      updateActionButton(session,
+                         "purpose_three",
+                         icon = icon("plus"))
+      
+    } else {
+      
+      shinyjs::show("purpose-sub3",
+                    anim = TRUE,
+                    animType = "slide")
+      
+      updateActionButton(session,
+                         "purpose_three",
+                         icon = icon("minus"))
+    }
+    
+    toggleAriaExpanded("purpose_three")
+  })
+  
+  observeEvent(input$purpose_four, {
+    
+    if(checkIfEven(input$purpose_four)) {
+      
+      shinyjs::hide("purpose-sub4",
+                    anim = TRUE,
+                    animType = "slide")
+      
+      updateActionButton(session,
+                         "purpose_four",
+                         icon = icon("plus"))
+      
+    } else {
+      
+      shinyjs::show("purpose-sub4",
+                    anim = TRUE,
+                    animType = "slide")
+      
+      updateActionButton(session,
+                         "purpose_four",
+                         icon = icon("minus"))
+    }
+    
+    toggleAriaExpanded("purpose_four")
+  })
+  
+  observeEvent(input$purpose_five, {
+    
+    if(checkIfEven(input$purpose_five)) {
+      
+      shinyjs::hide("purpose-sub5",
+                    anim = TRUE,
+                    animType = "slide")
+      
+      updateActionButton(session,
+                         "purpose_five",
+                         icon = icon("plus"))
+      
+    } else {
+      
+      shinyjs::show("purpose-sub5",
+                    anim = TRUE,
+                    animType = "slide")
+      
+      updateActionButton(session,
+                         "purpose_five",
+                         icon = icon("minus"))
+    }
+    
+    toggleAriaExpanded("purpose_five")
+  })
+  
+  observeEvent(input$infest_map_button, {
+    
+    if(checkIfEven(input$infest_map_button)) {
+      
+      shinyjs::show("infest_map_div", #REVERSED CUZ STARTS OPEN
+                    anim = TRUE,
+                    animType = "slide")
+      
+      updateActionButton(session,
+                         "infest_map_button",
+                         icon = icon("plus"))
+      
+    } else {
+      
+      shinyjs::hide("infest_map_div",
+                    anim = TRUE,
+                    animType = "slide")
+      
+      updateActionButton(session,
+                         "infest_map_button",
+                         icon = icon("minus"))
+    }
+    
+    toggleAriaExpanded("infest_map_button")
+  })
+  
+  observeEvent(input$scope_filtering_button, {
+    
+    if(checkIfEven(input$scope_filtering_button)) {
+      
+      shinyjs::hide("scope_filtering_div",
+                    anim = TRUE,
+                    animType = "slide")
+      
+      updateActionButton(session,
+                         "scope_filtering_button",
+                         icon = icon("plus"))
+      
+    } else {
+      
+      shinyjs::show("scope_filtering_div",
+                    anim = TRUE,
+                    animType = "slide")
+      
+      updateActionButton(session,
+                         "scope_filtering_button",
+                         icon = icon("minus"))
+    }
+    
+    toggleAriaExpanded("scope_filtering_button")
+  })
+  
+  observeEvent(input$infest_graph_button, {
+    
+    if(checkIfEven(input$infest_graph_button)) {
+      
+      shinyjs::hide("infest_graph_div",
+                    anim = TRUE,
+                    animType = "slide")
+      
+      updateActionButton(session,
+                         "infest_graph_button",
+                         icon = icon("plus"))
+      
+    } else {
+      
+      shinyjs::show("infest_graph_div",
+                    anim = TRUE,
+                    animType = "slide")
+      
+      updateActionButton(session,
+                         "infest_graph_button",
+                         icon = icon("minus"))
+    }
+    
+    toggleAriaExpanded("scope_filtering_button")
+  })
+  
+  observeEvent(input$saturation_button, {
+    
+    if(checkIfEven(input$saturation_button)) {
+      
+      shinyjs::hide("saturation_div",
+                    anim = TRUE,
+                    animType = "slide")
+      
+      updateActionButton(session,
+                         "saturation_button",
+                         icon = icon("plus"))
+      
+    } else {
+      
+      shinyjs::show("saturation_div",
+                    anim = TRUE,
+                    animType = "slide")
+      
+      updateActionButton(session,
+                         "saturation_button",
+                         icon = icon("minus"))
+    }
+    
+    toggleAriaExpanded("scope_filtering_button")
+  })
+
 
 }) #End Server Side

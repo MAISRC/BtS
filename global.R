@@ -252,7 +252,12 @@ download.file(
   mode = "wb"
 )
 
-NAS_current = readRDS(NAS_file)
+NAS_current = readRDS(NAS_file) %>% 
+  filter_out(.by = c(DOW, species, geometry), #ALSO NEEDS THE GEOM HERE.
+             yearly_status == "negative") %>% 
+  filter(.by = c(DOW, species), #***FOR NOW, TEMPORARILY, MUST APPLY THE FILTERING THAT USED TO BE DONE UPSTREAM. WILL HAPPEN ON THE FLY INSTEAD ONCE EXTIPATION TRACKING IS ACTIVATED.
+         year == min(year[yearly_status == "positive"])) %>% 
+  select(-yearly_status, -last_neg_year)
 
 unlink(NAS_file)
 IWL_allSources = bind_rows(IWL_allSources, NAS_current)
@@ -275,8 +280,6 @@ EM_current = readRDS(EM_file) %>%
 
 unlink(EM_file)
 IWL_allSources = bind_rows(IWL_allSources, EM_current)
-
-IWL_allSources$traj[is.na(IWL_allSources$traj)] = "positive" #JUST TO FILL THIS REMAINING COLUMN FOR THE OTHER TWO SOURCES.
 
 # PRE-BAKE GLOBAL OBJECTS -----------------------------
 
@@ -311,8 +314,7 @@ names(taxa2pick) = stringr::str_to_sentence(taxa2pick) #NICER NAMES
 ## STARTING DF -------------------------------------------------------------
 #EFFECTS OPINIONATED STARTING CONDITIONS SET BY ME
 excludeRaresStart = TRUE
-excludeSmallStart = TRUE
-excludeLastUnknowns = TRUE
+startingAcreFilter = 10
 startingYear = 1987
 startingKnown = 50
 startingHabitability = 50
@@ -322,7 +324,6 @@ startingWBTypes = c("Lake or Pond", "Reservoir", "Riverine polygon", "Wetland")
 startingDF = IWL_allSources %>% 
   dplyr::filter(
     if(excludeRaresStart) { species %in% setdiff(unique(species), rares) } else { TRUE },
-    if(excludeLastUnknowns) { traj != "unknown" } else { TRUE },
-    if(excludeSmallStart) { LAKE_SIZE >= 10 } else { TRUE },
+    LAKE_SIZE >= startingAcreFilter,
     wb_class %in% startingWBTypes
 )
