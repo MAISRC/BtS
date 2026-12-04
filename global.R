@@ -36,10 +36,15 @@ make_infest_graph = function(currDF, pal2use) { #CURRDF HERE IS ALREADY SUMMARIZ
     "Taxon: ", currDF$species, "<br>",
     "# new infestations: ", currDF$n
   )
+  # 
+  # currDF = currDF %>% 
+  #   left_join(first_reports, by = "year") %>% 
+  #   mutate(n_per_reporting_effort = n / reports) 
 
   plot_ly(
     data = currDF,
-    y = ~n,
+    y = ~n, 
+    # y = ~n_per_reporting_effort,
     x = ~year,
     color = ~species,
     colors = pal2use,
@@ -281,6 +286,11 @@ EM_current = readRDS(EM_file) %>%
 unlink(EM_file)
 IWL_allSources = bind_rows(IWL_allSources, EM_current)
 
+## MN DNR INSPECTION RECORDS -------------------------------------------
+
+MN_inspects = read.csv("inputs/MadeUpstream/MN_AIS_inspections_1993_2025.csv") %>% 
+  select(year, reported_inspections, dnr_program_inspections, partner_inspections)
+
 # PRE-BAKE GLOBAL OBJECTS -----------------------------
 
 #SPECIES TO BE OPTIONALLY EXCLUDED DUE TO RARITY
@@ -327,3 +337,13 @@ startingDF = IWL_allSources %>%
     LAKE_SIZE >= startingAcreFilter,
     wb_class %in% startingWBTypes
 )
+
+
+# EXPERIMENTAL ------------------------------------------------------------
+# 
+# first_reports = IWL_allSources %>% 
+#   st_drop_geometry() %>% 
+#   distinct(DOW, species, year, .keep_all = T) %>% 
+#   group_by(year) %>% 
+#   summarize(reports = n()) %>% 
+#   arrange(year) 

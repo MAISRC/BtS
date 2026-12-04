@@ -53,13 +53,14 @@ init5 = init4 %>%
   filter(status != "stocked", !is.na(year)) %>%
   mutate(new_status = case_when(
     status %in% c("collected", "established", "unknown") ~ "positive", #CHANGE--IAN @ NAS SAID TO TREAT UNKNOWNS AS POSITIVES, AS THAT STATUS HAS NOT BEEN CONSISTENTLY USED REALLY EVER.
-    status %in% c("failed", "extirpated", "eradicated") ~ "negative"
+    status %in% c("failed", "extirpated", "eradicated") ~ "negative",
+    TRUE ~ "positive" #JUST IN CASE.
   )) %>%
   mutate(yearly_status = case_when( #TO MATCH ACROSS SOURCES IN TERMINOLOGY.
     any(new_status == "positive") ~ "positive", #UNKNOWNS ARE POSITIVES.
-    any(new_status == "negative") ~ "negative",
+    TRUE ~ "negative",
   ), .by = c(DOW, species, year)) %>%
-  mutate(last_neg_year = max(year[yearly_status == "negative"], -Inf), #TO ALIGN W/ OTHER TERMINOLOGY
+  mutate(last_neg_year = max(year[yearly_status == "negative"], NA), #TO ALIGN W/ OTHER TERMINOLOGY
          .by = c(DOW, species)) %>% 
   filter_out(yearly_status == "negative" & year < last_neg_year) %>% 
   distinct(DOW, species, year, yearly_status, .keep_all = TRUE) %>% 
