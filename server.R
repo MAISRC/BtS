@@ -207,80 +207,82 @@ shinyServer(function(input, output, session) {
     
   })
   
-  ## INITIAL IMPACT VS. EFFORT GRAPH ------------------------------------------------
-  
-  output$impactVeffort_graph = renderPlotly({
-    
-    IWL_start = startingDF
-    
-    currDF = IWL_start %>% 
-      st_drop_geometry() %>% 
-      dplyr::select(DOW, species, year) %>% 
-      dplyr::filter(!is.na(year)) %>% 
-      dplyr::summarize(year = min(year), .by = c(DOW, species)) %>% 
-      dplyr::filter(year >= startingYear) %>%
-      dplyr::summarize(n = n(), .by = c(year)) %>% 
-      dplyr::arrange(year) %>% 
-      dplyr::mutate(accel = (n - lag(n)) / (year - lag(year)))
-    
-    #THEN WE MAKE ALL THE 0S
-    currDFAll = expand.grid(year = seq(from = min(currDF$year, na.rm = T),
-                                       to = max(currDF$year, na.rm = T),
-                                       by = 1))
-    
-    currDFAll = left_join(currDFAll, currDF, by = c("year"))
-    currDFAll$accel[is.na(currDFAll$accel)] = 0
-
-    currDFJoined = dplyr::left_join(currDFAll, MN_inspects, by = "year") %>% 
-      filter(!is.na(reported_inspections))
-    
-    currDFJoined$tooltip_text = paste0(
-      "Year: ", currDFJoined$year, "<br>",
-      "No. statewide inspections reported: ", currDFJoined$reported_inspections, "<br>",
-      "Change in new infestations/year: ", currDFJoined$n
-    )
-    
-    year_pal = viridis(
-      n = length(unique(currDFJoined$year)),
-      option = "viridis"
-    )
-    
-     plot_ly(
-      data = currDFJoined,
-      y = ~accel,
-      x = ~reported_inspections,
-      color = ~year,
-      colors = year_pal,
-      type = "scatter", 
-      marker = list(size = 20, line = list(color = "black", width = 2)),
-      stroke = TRUE,
-      strokes = "black",
-      mode = "markers",
-      hoverinfo = "text",
-      text = ~tooltip_text
-    ) %>%
-      layout(paper_bgcolor = 'white', 
-             plot_bgcolor = 'white',
-             xaxis = list(title = "<b>Statewide Watercraft Inspections (reported)</b>",
-                          gridcolor = 'lightgrey', 
-                          linecolor = "black", 
-                          linewidth = 2, 
-                          tickfont = list(family = "Open Sans", color='black', size = 14),
-                          titlefont = list(family = "Open Sans", color="black", size = 18),
-                          fixedrange = TRUE), 
-             yaxis = list(title = "<b>Yearly Change in New Confirmed Infestations</b>", 
-                          linecolor = "black", 
-                          linewidth = 2, 
-                          tickfont = list(family = "Open Sans", color='black', size = 14),
-                          fixedrange = TRUE),
-             legend = list(title = "<b>Year</b>"))
-    
+  # ## INITIAL IMPACT VS. EFFORT GRAPH ------------------------------------------------
+  # 
+  # output$impactVeffort_graph = renderPlotly({
+  #   
+  #   IWL_start = startingDF
+  #   
+  #   currDF = IWL_start %>% 
+  #     st_drop_geometry() %>% 
+  #     dplyr::select(DOW, species, year) %>% 
+  #     dplyr::filter(!is.na(year)) %>% 
+  #     dplyr::summarize(year = min(year), .by = c(DOW, species)) %>% 
+  #     dplyr::filter(year >= startingYear) %>%
+  #     dplyr::summarize(n = n(), .by = c(year)) %>% 
+  #     dplyr::arrange(year) %>% 
+  #     dplyr::mutate(accel = (n - lag(n)) / (year - lag(year)))
+  #   
+  #   #THEN WE MAKE ALL THE 0S
+  #   currDFAll = expand.grid(year = seq(from = min(currDF$year, na.rm = T),
+  #                                      to = max(currDF$year, na.rm = T),
+  #                                      by = 1))
+  #   
+  #   currDFAll = left_join(currDFAll, currDF, by = c("year"))
+  #   currDFAll$accel[is.na(currDFAll$accel)] = 0
+  # 
+  #   currDFJoined = dplyr::left_join(currDFAll, MN_inspects, by = "year") %>% 
+  #     filter(!is.na(reported_inspections))
+  #   
+  #   currDFJoined$tooltip_text = paste0(
+  #     "Year: ", currDFJoined$year, "<br>",
+  #     "No. statewide inspections reported: ", currDFJoined$reported_inspections, "<br>",
+  #     "Change in new infestations/year: ", currDFJoined$n
+  #   )
+  #   
+  #   year_pal = viridis(
+  #     n = length(unique(currDFJoined$year)),
+  #     option = "viridis"
+  #   )
+  #   
+  #   currDFJoined$cumn = cumsum(currDFJoined$reported_inspections)
+  #   
+  #   plot_ly(
+  #     data = currDFJoined,
+  #     y = ~n,
+  #     x = ~cumn,
+  #     color = ~year,
+  #     colors = year_pal,
+  #     type = "scatter", 
+  #     marker = list(size = 20, line = list(color = "black", width = 2)),
+  #     stroke = TRUE,
+  #     strokes = "black",
+  #     mode = "markers",
+  #     hoverinfo = "text",
+  #     text = ~tooltip_text
+  #   ) %>%
+  #     layout(paper_bgcolor = 'white', 
+  #            plot_bgcolor = 'white',
+  #            xaxis = list(title = "<b>Cumulative Statewide Watercraft Inspections (to date)</b>",
+  #                         gridcolor = 'lightgrey', 
+  #                         linecolor = "black", 
+  #                         linewidth = 2, 
+  #                         tickfont = list(family = "Open Sans", color='black', size = 14),
+  #                         titlefont = list(family = "Open Sans", color="black", size = 18),
+  #                         fixedrange = TRUE), 
+  #            yaxis = list(title = "<b>New Confirmed Infestations</b>", 
+  #                         linecolor = "black", 
+  #                         linewidth = 2, 
+  #                         tickfont = list(family = "Open Sans", color='black', size = 14),
+  #                         fixedrange = TRUE),
+  #            legend = list(title = "<b>Year</b>"))
+  #   
     # chgovertime_download(g)
-    
+    # 
     # g
-    
-  })
-  
+  #   
+  # })
+  # 
 # PROXIES ----------------------------------------------------
   
   ## REMAKE MAP+GRAPH ----------------------------------------------------
@@ -434,7 +436,7 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
     tmp = IWL_allSources  %>%
       filter(
              species %in% input$infest_spp,
-             if(input$exclude_conns == TRUE) { connected == FALSE } else { TRUE },
+             if(input$exclude_conns) { !connected } else { TRUE },
              COUNTY %in% input$infest_ctys,
              source %in% input$infest_source,
              wb_class %in% input$wb_types,
@@ -1074,7 +1076,7 @@ observeEvent(input$exclude_rares, {
       
       updateActionButton(session,
                          "infest_map_button",
-                         icon = icon("plus"))
+                         icon = icon("minus")) #ALSO REVERSED
       
     } else {
       
@@ -1084,7 +1086,7 @@ observeEvent(input$exclude_rares, {
       
       updateActionButton(session,
                          "infest_map_button",
-                         icon = icon("minus"))
+                         icon = icon("plus"))
     }
     
     toggleAriaExpanded("infest_map_button")

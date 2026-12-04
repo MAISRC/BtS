@@ -263,7 +263,8 @@ shinyjs::hidden(tags$section(
           tags$li(HTML("Measures of <i>outcomes</i> (e.g., how has the rate of new invasions changed?) and")), 
           tags$li(HTML("Measures of our <i>efforts</i> to change those outcomes (e.g., how many watercraft inspections have we done?)")),
   ),
-  tags$p("By compiling as complete a record of outcomes (invasions) as we can, BtS can hopefully enable investigations of the impacts, if any, our AIS prevention and management efforts have had."),
+  tags$p("By compiling as complete a record of outcomes (invasions) as we can, BtS can hopefully enable investigations of the impacts, if any, our AIS prevention and management efforts have had.")
+    )),
   tags$p("In each section of the BtS dashboard, you'll be able to..."),
          tags$ol(
            tags$li("See the best-available record of known invasions we've been able to assemble"),
@@ -271,8 +272,7 @@ shinyjs::hidden(tags$section(
            tags$li("Examine changes in the rate of known invasions over time"),
            tags$li("Predict the current level of invasion saturation in the state and"),
            tags$li("Analyze whether AIS prevention and management has worked to slow the spread of new invasions.")
-         )
-    )),
+         ),
   tags$p(HTML("You'll also be able to consider the (many!) assumptions we must grapple with to even ask these questions in the first place! Indeed, another goal of BtS is <i>to ensure we're all having the same conversation using the same assumptions and terminology</i>."))
   )
 )),
@@ -302,7 +302,9 @@ tags$section(
                    class = "link-style-btn", 
                    style = "padding: 0; border: none; background: none; cursor: pointer; text-align: left; margin-bottom: 10px; display: inline; margin-left: auto; margin-right: auto; text-wrap: wrap;"),
     leafletOutput("infest_map", width = "100%", height = "450px"),
-  )
+  ),
+  tags$h3(HTML("Know of an invasion that's <em>not</em> documented here?")),
+  tags$p(HTML("Cool! Please report it using the <a href= 'https://www.eddmaps.org/report/index.cfm#' target = '_blank'>EDDMapS submission portal!</a> Doing so helps everyone in the state better understand Minnesota's invasion status. Once confirmed by the Minnesota DNR, your report will show up here within a week."))
 ),
 br(),
 
@@ -423,7 +425,7 @@ tags$fieldset(
                   tags$span("Statute states waterbodies connected to infested waterbodies are infested, whether or not this has been independently confirmed (and such confirmations rarely occur)."), 
                   tags$a(href = 'https://www.revisor.mn.gov/statutes/cite/84d.03', target = '_blank', "See the statute for more details."), 
                   tags$span("Only applies to the Infested Waters List.")))), 
-                value = FALSE),
+                value = excludeConnectionsStart),
   
   numericInput("exclude_small_wbs", 
                 label = div(tags$span("Exclude waterbodies < this many acres"), 
@@ -514,7 +516,8 @@ shinyjs::hidden(
       a("see here",
         href = "https://www.researchgate.net/publication/344694872_The_use_of_spatiotemporal_analytical_tools_to_inform_decisions_and_policy_in_One_Health_scenarios",
         target = "_blank",
-        rel = "noopener"
+        rel = "noopener",
+        class = "explainer-links"
       ),
       ") and Muthukrishnan",
       em("et al."),
@@ -522,7 +525,8 @@ shinyjs::hidden(
       a("see here",
         href = "https://doi.org/10.1016/j.aquabot.2018.08.001",
         target = "_blank",
-        rel = "noopener"
+        rel = "noopener",
+        class = "explainer-links"
       ),
       ")) suggests the percentages of lakes inhabitable by zebra mussel, starry stonewort, and Eurasian watermilfoil lie between 30-70%, for example."
     ),
@@ -533,7 +537,8 @@ shinyjs::hidden(
       a("see here",
         href = "https://www.researchgate.net/publication/267290078_How_invaded_are_we_really_Aquatic_invasive_species_occurrence_datasets_under-represent_species_distributions_and_misinform_predictive_models",
         target = "_blank",
-        rel = "noopener"
+        rel = "noopener",
+        class = "explainer-links"
       ),
       ")) put the percentage of infestations we don't know about as high as 75%! That'd mean there are 4x as many infestations as have been documented so far; we'd like to think that's not true in Minnesota, but we don't know for sure."
     )
@@ -601,7 +606,11 @@ br(),
 #Insert a footer with links, contact info, funding credits, and current version number.
 tags$footer(
 HTML("<br>Beating The Spread was created by the Minnesota Aquatic Invasive Species Research Center at the University of Minnesota by <address><a href='mailto:bajcz003@umn.edu'>Dr. Alex Bajcz (bajcz003@umn.edu)</a></address>.<br>
-App last updated Dec. 4 2026. Version 0.0.15.<br>
+App last updated Dec. 4 2026. Version 0.0.16. MAISRC is committed to FAIR data practices. All code and data are available on the app's <a href='https://github.com/MAISRC/BtS' target='_blank' rel='noopener noreferrer' aria-label='GitHub Profile'>
+  <svg height='24' width='24' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'>
+    <path d='M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z'></path>
+  </svg>Github Repository.
+</a><br>
 Funding for this work was provided by the Minnesota Environment and Natural Resources Trust Fund as recommended by the Minnesota Aquatic Invasive Species Research Center and the Legislative-Citizen Commission on Minnesota Resources, and the State of Minnesota.<br><br>"), 
 id = "footerText",
 style = "min-width: 320px;"

@@ -324,6 +324,7 @@ names(taxa2pick) = stringr::str_to_sentence(taxa2pick) #NICER NAMES
 ## STARTING DF -------------------------------------------------------------
 #EFFECTS OPINIONATED STARTING CONDITIONS SET BY ME
 excludeRaresStart = TRUE
+excludeConnectionsStart = TRUE
 startingAcreFilter = 10
 startingYear = 1987
 startingKnown = 50
@@ -334,6 +335,7 @@ startingWBTypes = c("Lake or Pond", "Reservoir", "Riverine polygon", "Wetland")
 startingDF = IWL_allSources %>% 
   dplyr::filter(
     if(excludeRaresStart) { species %in% setdiff(unique(species), rares) } else { TRUE },
+    if(excludeConnectionsStart) { !connected } else { TRUE },
     LAKE_SIZE >= startingAcreFilter,
     wb_class %in% startingWBTypes
 )
@@ -347,3 +349,47 @@ startingDF = IWL_allSources %>%
 #   group_by(year) %>% 
 #   summarize(reports = n()) %>% 
 #   arrange(year) 
+
+#CODEX COOKED THIS UP...WORKING TO UNDERSTAND ITS LOGIC...
+#FIRST OFF, WHICH LAKES BECOME INFESTED WITH ANYTHING AT ANY POINT? FOR THOSE, IN WHICH YEAR AT THE EARLIEST? THIS IS WHEN THEY WILL START BEING "POTENTIAL NEARBY INFESTED LAKES" AND NO LONGER BE "SUSCEPTIBLE LAKES."
+
+# firstInfested = startingDF %>%
+#   st_drop_geometry() %>%
+#   filter(!is.na(DOW), !is.na(year)) %>%
+#   summarise(first_year = min(year), .by = DOW)
+# 
+# #THIS IS ALL LAKES THAT WILL AT SOME POINT TURN INFESTED AND THUS BE "NEARBY INFESTED LAKES" WITH THE YEAR IN WHICH THIS HAPPENS. 
+# sources = lakesDBsimple %>%
+#   select(DOW) %>%
+#   inner_join(firstInfested, by = "DOW")
+# 
+# #MEANWHILE, THIS IS ALL POTENTIALLY SUSCEPTIBLE LAKES, INCLUDING LAKES THAT WILL EVENTUALLY GET INFESTED. WHEN THAT INFESTATION HAPPENS COMES IN AS FIRST_YEAR HERE SO WE KNOW WHEN THAT TRANSITION HAPPENS.
+# destinations = lakesDBsimple %>%
+#   filter(wb_class %in% startingWBTypes,
+#          LAKE_SIZE >= startingAcreFilter) %>%
+#   left_join(firstInfested, by = "DOW")
+# 
+# #WE CHECK A SINGLE TIME WHICH DESTINATIONS ARE WITHIN REACH OF AT LEAST ONE SOURCE TO MAKE SURE WE PAY THE COSTLY PRICE OF THIS SPATIAL SEARCH JUST ONCE. FROM THAT, WE CAN THEN DETERMINE HOW MANY--WE REALLY ONLY JUST CARE IF THERE'S MORE THAN 1 HERE. 
+# nearbySources = st_is_within_distance(
+#   destinations, sources,
+#   dist = units::set_units(10, km)
+# )
+# 
+# #THEN, WE GO THRU THAT OUTPUT AND, IF THERE ARE ANY SOURCES FOR A GIVEN LAKE, WE FIGURE OUT WHEN AT LEAST ONE OF THOSE SOURCES WOULD BE A "NEARBY INFESTED NEIGHBOR" AND WRITE THAT TIME POINT DOWN.
+# firstNearbyInfested = vapply(nearbySources, function(i) {
+#   if (length(i)) min(sources$first_year[i]) else Inf
+# }, numeric(1))
+# 
+# #PREALLOCATE YEARS COL
+# years = seq.int(startingYear, max(firstInfested$first_year))
+# 
+# #FINALLY, COMPILE THE DATA BY YEAR...
+# pressurePerYear = tibble(
+#   year = years,
+#   susLakes = vapply(years, function(y) { #FOR EACH YEAR...
+#     stillSusceptible = is.na(destinations$first_year) | #DETERMINE IF EACH "RECIPRIENT LAKE" EITHER WILL NEVER BECOME INFESTED WITHIN THE SCOPE OF THE CURRENT DATA OR ELSE ISN'T INFESTED YET.
+#       destinations$first_year >= y
+#     #IT'S WORTH FLAGGING HERE THAT THE SIGNS OF THESE TESTS ALLOW LAKES TO STILL BE "SUSCEPTIBLE" IN THE YEAR IN WHICH THEY BECOME INFESTED AND ONLY TRANSITION TO "NEARBY SOURCES" IN THE FOLLOWING YEAR. 
+#     sum(stillSusceptible & firstNearbyInfested < y) #THEN, DETERMINE THE AMOUNT OF THOSE WHO HAVE INFESTED NEIGHBORS. 
+#   }, integer(1))
+# )

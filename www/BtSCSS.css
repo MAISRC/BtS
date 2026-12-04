@@ -204,6 +204,10 @@ figcaption {
   font-size: 90%;
 }
 
+figure {
+  margin-bottom: 10px;
+}
+
 /* THIS IS THE SAME BUT FOR THE CAPTION TAGS OFTEN USED BY DT TABLES INSTEAD. */
 caption {
   color: #545454; 
@@ -376,7 +380,7 @@ a.leaflet-control-zoom-out, a.leaflet-control-zoom-in {
   align-items: center;
 }
 
-#infest_graph_div, #scope_filtering_div {
+#infest_graph_div, #scope_filtering_div, section#infest_map_div {
   max-width: 80%;
   width: 80%;
 }
@@ -456,6 +460,7 @@ button.subsection-buttons {
   justify-content: center;
   align-items: center;
   max-width: 90%;
+  margin-bottom: 10px;
 }
 
 /* KEEPS THE ICONS AND LABELS ALIGNED VERTICALLY */
@@ -463,4 +468,10 @@ button.section-buttons h2,
 button.subsection-buttons h3 {
   margin: 0;
   display: block;
+}
+
+/*TOTALLY A MYSTER WHY I SHOULD NEED THIS BUT THERE ARE GAPS OTHERWISE */
+a.explainer-links {
+  margin-left: -4px;
+  margin-right: -4px;
 }
