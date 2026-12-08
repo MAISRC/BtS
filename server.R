@@ -11,6 +11,7 @@ shinyServer(function(input, output, session) {
   acres_debounced = debounce(reactive({input$exclude_small_wbs}), 350)
   map4download = reactiveVal(FALSE) #A COPY OF THE RENDERED MAP
   chgovertime_download = reactiveVal(FALSE) #A COPY OF THE RENDERED CHANGE OVER TIME GRAPH.
+  effortovertime_download = reactiveVal(FALSE) #A COPY OF THE RENDERED CHANGE OVER TIME GRAPH.
   satovertime_download = reactiveVal(FALSE) #A COPY OF THE RENDERED CHANGE IN SATURATION OVER TIME GRAPH.
   
 # NON-MODULARIZED SERVER CODE -------------------------------------
@@ -140,7 +141,7 @@ shinyServer(function(input, output, session) {
     filtered_wbs = lakesDBsimple %>% 
       filter(COUNTY %in% startingCounties,
              wb_class %in% startingWBTypes,
-             if(excludeSmallStart) { LAKE_SIZE >= 10 } else { TRUE })
+             LAKE_SIZE >= input$exclude_small_wbs)
 
       #CALC TOTAL NUMBER OF POSSIBLE INFESTATIONS: LAKES * TAXA BEING CONSIDERED
       total_possible_infestations = length(unique(filtered_wbs$DOW)) * length(unique(startingDF$species))
@@ -207,82 +208,204 @@ shinyServer(function(input, output, session) {
     
   })
   
-  # ## INITIAL IMPACT VS. EFFORT GRAPH ------------------------------------------------
-  # 
-  # output$impactVeffort_graph = renderPlotly({
-  #   
-  #   IWL_start = startingDF
-  #   
-  #   currDF = IWL_start %>% 
-  #     st_drop_geometry() %>% 
-  #     dplyr::select(DOW, species, year) %>% 
-  #     dplyr::filter(!is.na(year)) %>% 
-  #     dplyr::summarize(year = min(year), .by = c(DOW, species)) %>% 
-  #     dplyr::filter(year >= startingYear) %>%
-  #     dplyr::summarize(n = n(), .by = c(year)) %>% 
-  #     dplyr::arrange(year) %>% 
-  #     dplyr::mutate(accel = (n - lag(n)) / (year - lag(year)))
-  #   
-  #   #THEN WE MAKE ALL THE 0S
-  #   currDFAll = expand.grid(year = seq(from = min(currDF$year, na.rm = T),
-  #                                      to = max(currDF$year, na.rm = T),
-  #                                      by = 1))
-  #   
-  #   currDFAll = left_join(currDFAll, currDF, by = c("year"))
-  #   currDFAll$accel[is.na(currDFAll$accel)] = 0
-  # 
-  #   currDFJoined = dplyr::left_join(currDFAll, MN_inspects, by = "year") %>% 
-  #     filter(!is.na(reported_inspections))
-  #   
-  #   currDFJoined$tooltip_text = paste0(
-  #     "Year: ", currDFJoined$year, "<br>",
-  #     "No. statewide inspections reported: ", currDFJoined$reported_inspections, "<br>",
-  #     "Change in new infestations/year: ", currDFJoined$n
-  #   )
-  #   
-  #   year_pal = viridis(
-  #     n = length(unique(currDFJoined$year)),
-  #     option = "viridis"
-  #   )
-  #   
-  #   currDFJoined$cumn = cumsum(currDFJoined$reported_inspections)
-  #   
-  #   plot_ly(
-  #     data = currDFJoined,
-  #     y = ~n,
-  #     x = ~cumn,
-  #     color = ~year,
-  #     colors = year_pal,
-  #     type = "scatter", 
-  #     marker = list(size = 20, line = list(color = "black", width = 2)),
-  #     stroke = TRUE,
-  #     strokes = "black",
-  #     mode = "markers",
-  #     hoverinfo = "text",
-  #     text = ~tooltip_text
-  #   ) %>%
-  #     layout(paper_bgcolor = 'white', 
-  #            plot_bgcolor = 'white',
-  #            xaxis = list(title = "<b>Cumulative Statewide Watercraft Inspections (to date)</b>",
-  #                         gridcolor = 'lightgrey', 
-  #                         linecolor = "black", 
-  #                         linewidth = 2, 
-  #                         tickfont = list(family = "Open Sans", color='black', size = 14),
-  #                         titlefont = list(family = "Open Sans", color="black", size = 18),
-  #                         fixedrange = TRUE), 
-  #            yaxis = list(title = "<b>New Confirmed Infestations</b>", 
-  #                         linecolor = "black", 
-  #                         linewidth = 2, 
-  #                         tickfont = list(family = "Open Sans", color='black', size = 14),
-  #                         fixedrange = TRUE),
-  #            legend = list(title = "<b>Year</b>"))
-  #   
-    # chgovertime_download(g)
-    # 
-    # g
-  #   
-  # })
-  # 
+   ## INITIAL EFFORT GRAPH ------------------------------------------------
+
+  output$effort_graph = renderPlotly({
+
+    if(input$effort_meas == "inspects") {
+    
+    mnInspects_l = MN_inspects %>% 
+      rename(`MN DNR` = dnr_program_inspections, 
+             `Partners` = partner_inspections,
+             `Total` = reported_inspections) %>% 
+      tidyr::pivot_longer(cols = -year, 
+                                       names_to = "Program", 
+                                       values_to = "Inspections")
+    
+    prog_pal = viridis(
+      n = length(unique(mnInspects_l$Program)),
+      option = "viridis"
+    )
+    
+    mnInspects_l$tooltip_text = paste0(
+      "Year: ", mnInspects_l$year, "<br>",
+      "No. Statewide inspections reported: ", mnInspects_l$Inspections, "<br>",
+      "Program: ", mnInspects_l$Program
+    )
+    
+    g = plot_ly(
+      data = mnInspects_l,
+      y = ~Inspections,
+      x = ~year,
+      color = ~Program,
+      colors = prog_pal,
+      type = "scatter",
+      marker = list(size = 10, line = list(color = "black", width = 2)),
+      stroke = TRUE,
+      strokes = "black",
+      mode = "lines+markers",
+      hoverinfo = "text",
+      text = ~tooltip_text
+    )
+    
+    ytitle = "<b>Statewide Motorized Watercraft Inspections</b>"
+    xtitle = ""
+    legendtitle = "<b>Inspection Program</b>"
+    yvarinsert = "motorized watercraft inspections reported to the MN DNR"
+    captioninsert = " by program (colors)"
+    url = "https://www.lrl.mn.gov/mndocs/edocspre2003"
+    
+    } #END INSPECTS
+    
+    if(input$effort_meas == "manag_money") {
+      
+      manag_tmp = manag_expend %>% 
+        rename(`Fiscal year spending on AIS management+control (in 2026 $)` = `Best available (FY2026 USD)`,
+               year = `Fiscal year`) %>%
+        mutate(Program = "MN DNR Invasive Species Program")
+      
+      prog_pal = viridis(
+        n = length(unique(manag_tmp$Program)),
+        option = "viridis"
+      )
+      
+      manag_tmp$tooltip_text = paste0(
+        "Year: ", manag_tmp$year, "<br>",
+        "Statewide AIS Control+Management Spending (in 2026 $): ", prettyNum(round(manag_tmp$`Fiscal year spending on AIS management+control (in 2026 $)`, -3), big.mark = ",", scientific = FALSE)
+      )
+      
+      g = plot_ly(
+        data = manag_tmp,
+        y = ~`Fiscal year spending on AIS management+control (in 2026 $)`,
+        x = ~year,
+        color = ~Program,
+        colors = prog_pal,
+        type = "scatter",
+        marker = list(size = 10, line = list(color = "black", width = 2)),
+        stroke = TRUE,
+        strokes = "black",
+        mode = "lines+markers",
+        hoverinfo = "text",
+        text = ~tooltip_text
+      )
+      
+      ytitle = "<b>Fiscal-year Spending on AIS Control+Management by the MN DNR's Invasive Species Program (in 2026 USD) </b>"
+      xtitle = ""
+      legendtitle = "<b>MN DNR's Invasive Species Program</b>"
+      yvarinsert = "total fiscal-year spending on AIS-related control and management by the MN DNR's Invasive Species Program (adjusted to 2026 dollars) "
+      captioninsert = ""
+      url = "https://www.lrl.mn.gov/mndocs/edocspre2003"
+      
+    } #END CONTROL+MANAGEMENT SPENDING
+      
+      if(input$effort_meas == "lccmr_money") {
+        
+        lccmr_tmp = lccmr_funds %>% 
+          rename(`Total $ Appropriated Towards AIS Projects by LCCMR` = total_money,
+                 year = `Appropriation year`) %>%
+          mutate(Program = "LCCMR")
+        
+        prog_pal = viridis(
+          n = length(unique(lccmr_tmp$Program)),
+          option = "viridis"
+        )
+        
+        lccmr_tmp$tooltip_text = paste0(
+          "Year: ", lccmr_tmp$year, "<br>",
+          "Total LCCMR-Appropriated $ (in 2026 USD) for AIS Projects: ", prettyNum(lccmr_tmp$`Total $ Appropriated Towards AIS Projects by LCCMR`, big.mark = ",", scientific = FALSE)
+        )
+      
+      g = plot_ly(
+        data = lccmr_tmp,
+        y = ~`Total $ Appropriated Towards AIS Projects by LCCMR`,
+        x = ~year,
+        color = ~Program,
+        colors = prog_pal,
+        type = "scatter",
+        marker = list(size = 10, line = list(color = "black", width = 2)),
+        stroke = TRUE,
+        strokes = "black",
+        mode = "lines+markers",
+        hoverinfo = "text",
+        text = ~tooltip_text
+      )
+      
+      ytitle = "<b>LCCMR-Appropriated $ (in 2026 USD) for AIS Projects</b>"
+      xtitle = ""
+      legendtitle = "<b>LCCMR</b>"
+      yvarinsert = "total appropriations towards AIS-related projects by the Legislative-Citizen Commission on Minnesota Resources (LCCMR; adjusted to 2026 dollars)"
+      captioninsert = ""
+      url = "https://www.lccmr.mn.gov/projects/all_projects8.php"
+      
+      } #END LCCMR SPENDING
+    
+    if(input$effort_meas == "eddmaps_reports") {
+      
+      em_tmp = em_reports %>% 
+        rename(`Total Reports of AIS to EDDMapS` = reports) %>%
+        mutate(Program = "EDDMapS")
+      
+      prog_pal = viridis(
+        n = length(unique(em_tmp$Program)),
+        option = "viridis"
+      )
+      
+      em_tmp$tooltip_text = paste0(
+        "Year: ", em_tmp$year, "<br>",
+        "Total Yearly Reports of AIS to EDDMapS: ", prettyNum(em_tmp$`Total Reports of AIS to EDDMapS`, big.mark = ",", scientific = FALSE)
+      )
+      
+      g = plot_ly(
+        data = em_tmp,
+        y = ~`Total Reports of AIS to EDDMapS`,
+        x = ~year,
+        color = ~Program,
+        colors = prog_pal,
+        type = "scatter",
+        marker = list(size = 10, line = list(color = "black", width = 2)),
+        stroke = TRUE,
+        strokes = "black",
+        mode = "lines+markers",
+        hoverinfo = "text",
+        text = ~tooltip_text
+      )
+      
+      ytitle = "<b>Total Yearly AIS Reports to EDDMapS</b>"
+      xtitle = ""
+      legendtitle = "<b>EDDMapS</b>"
+      yvarinsert = "total yearly records of AIS in Minnesota (across all species included on our invasive species list) reported to and/or compiled in the EDDMapS database"
+      captioninsert = ""
+      url = "https://eddmaps-data-usg.hub.arcgis.com/api/search/definition/"
+      
+    } #END EDDMAPS REPORTING
+   
+  g = g %>%
+      layout(paper_bgcolor = 'white',
+             plot_bgcolor = 'white',
+             xaxis = list(title = xtitle,
+                          gridcolor = 'lightgrey',
+                          linecolor = "black",
+                          linewidth = 2,
+                          tickfont = list(family = "Open Sans", color='black', size = 14),
+                          titlefont = list(family = "Open Sans", color="black", size = 18),
+                          fixedrange = TRUE),
+             yaxis = list(title = ytitle,
+                          linecolor = "black",
+                          linewidth = 2,
+                          tickfont = list(family = "Open Sans", color='black', size = 14),
+                          fixedrange = TRUE),
+             legend = list(title = legendtitle))
+
+  effortovertime_download(g)
+  
+  output$effort_fig_caption = renderUI({
+    tags$figcaption(HTML(paste0("Line graph showing the statewide ", yvarinsert, " (y-axis) per year (x-axis)", captioninsert, ". Hover lines for more info. Double-click legend keys to select a series; single-click to remove series. <strong>AI USE DISCLOSURE: OpenAI's Codex AI Agent was utilized to compile the data reported here from <a href = '", url, "' target = '_blank' class = 'explainer-links'> publicly available sources</a>. Their accuracy has not yet been fully verified.</strong>")))
+  })
+
+  g
+
+  })
+
 # PROXIES ----------------------------------------------------
   
   ## REMAKE MAP+GRAPH ----------------------------------------------------
@@ -664,7 +787,7 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
       
         cumArea_per_year$tooltip_text = paste0(
           "Year: ", cumArea_per_year$year, "<br>",
-          "% infestated area of that thought possible: ", round(cumArea_per_year$cumArea_adj*100, 2)
+          "% infested area of that thought possible: ", round(cumArea_per_year$cumArea_adj*100, 2)
         )
         
         #JUST DON'T PLOT THE DATA FROM OUTSIDE THE YEAR RANGE SELECTED, BUT HAVE IT REMAIN INTEGRATED INTO THE MATH
@@ -683,7 +806,7 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
         plotlyProxyInvoke(
           "relayout",
           list(yaxis = list(
-            title = "% infestated area of that thought possible",
+            title = "% infested area of that thought possible",
             linecolor = "black", 
             linewidth = 2, 
             tickfont = list(family = "Open Sans", color='black', size = 14),
@@ -720,7 +843,7 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
                             titlefont = list(family = "Open Sans", color="black", size = 18),
                             range = c(min(cumArea_per_year$year), max(cumArea_per_year$year)),
                             fixedrange = TRUE), 
-               yaxis = list(title = "% infestated area of that thought possible", 
+               yaxis = list(title = "% infested area of that thought possible", 
                             linecolor = "black", 
                             linewidth = 2, 
                             tickfont = list(family = "Open Sans", color='black', size = 14),
@@ -894,6 +1017,18 @@ observeEvent(input$exclude_rares, {
     function(file) {
       req(chgovertime_download())
       htmlwidgets::saveWidget(chgovertime_download(), file, selfcontained = TRUE)
+    }
+  )
+  
+  ## EFFORT OVER TIME GRAPH -------------------------------------------------------
+  
+  output$effortovertime_download = downloadHandler(
+    function() {
+      paste0("BtS_", Sys.Date(), "_EffortOverTimeGraph.html")
+    },
+    function(file) {
+      req(effortovertime_download())
+      htmlwidgets::saveWidget(effortovertime_download(), file, selfcontained = TRUE)
     }
   )
   
@@ -1141,7 +1276,7 @@ observeEvent(input$exclude_rares, {
                          icon = icon("minus"))
     }
     
-    toggleAriaExpanded("scope_filtering_button")
+    toggleAriaExpanded("infest_graph_button")
   })
   
   observeEvent(input$saturation_button, {
@@ -1167,8 +1302,45 @@ observeEvent(input$exclude_rares, {
                          icon = icon("minus"))
     }
     
-    toggleAriaExpanded("scope_filtering_button")
+    toggleAriaExpanded("saturation_button")
   })
+  
+  observeEvent(input$prevention_actions_button, {
+    
+    if(checkIfEven(input$prevention_actions_button)) {
+      
+      shinyjs::hide("prevention_actions_div",
+                    anim = TRUE,
+                    animType = "slide")
+      
+      updateActionButton(session,
+                         "prevention_actions_button",
+                         icon = icon("plus"))
+      
+    } else {
+      
+      shinyjs::show("prevention_actions_div",
+                    anim = TRUE,
+                    animType = "slide")
+      
+      updateActionButton(session,
+                         "prevention_actions_button",
+                         icon = icon("minus"))
+    }
+    
+    toggleAriaExpanded("prevention_actions_button")
+  })
+  
+  
+  # SETTINGS ----------------------------------------------------------------
+  
+  #THESE, FROM CODEX, ALLOW THESE TWO GRAPHS TO RENDER EVEN WHEN THEY'RE HIDDEN SO THAT THEY WILL START UNDER THE RIGHT CONDITIONS WHEN OPENED FOR THE FIRST TIME. 
+  outputOptions(output, "infest_graph",
+                suspendWhenHidden = FALSE)
+  
+  outputOptions(output, "saturation_overtime",
+                suspendWhenHidden = FALSE)  
+  
 
 
 }) #End Server Side

@@ -112,7 +112,7 @@ make_saturation_caption = function(byArea = FALSE) {
         },
         tags$ul(
           tags$li(tags$strong(if(byArea) "\\(I_A\\): " else "\\(I\\): "),
-                  if(byArea) "Total areas of waterbodies with documented invasions, each multiplied by the number of invaders documented." else "Numbers of waterbodies with documented invasions multipled by the number of invaders documented at each."),
+                  if(byArea) "Total areas of waterbodies with documented invasions, each multiplied by the number of invaders documented." else "Numbers of waterbodies with documented invasions multiplied by the number of invaders documented at each."),
           tags$li(tags$strong(if(byArea) "\\(A\\): " else "\\(W\\): "),
                   if(byArea) "Total area of all waterbodies that meet your selections." else "Total number of waterbodies that meet your selections."),
           tags$li(tags$strong("\\(T\\): "), "Total number of invaders that meet your selections."),
@@ -286,10 +286,28 @@ EM_current = readRDS(EM_file) %>%
 unlink(EM_file)
 IWL_allSources = bind_rows(IWL_allSources, EM_current)
 
+
+# LOAD EFFORT MEASURES DATA SETS ------------------------------------------
+
 ## MN DNR INSPECTION RECORDS -------------------------------------------
 
 MN_inspects = read.csv("inputs/MadeUpstream/MN_AIS_inspections_1993_2025.csv") %>% 
   select(year, reported_inspections, dnr_program_inspections, partner_inspections)
+
+## MN DNR MANAGEMENT/CONTROL EXPENDITURES -------------------------------------------
+
+manag_expend = read_excel("inputs/MadeUpstream/AIS management and control spending FY1993-FY2025.xlsx", sheet = "Annual spending")
+
+## LCCMR AIS GRANTS -------------------------------------------
+
+lccmr_funds = read_excel(sheet = "AIS awards", "inputs/MadeUpstream/lccmr_ais_awards_1991_2025.xlsx") %>% 
+  summarize(.by = `Appropriation year`,
+            total_money = sum(`Award (FY2026 USD)`),
+            total_awards = n())
+
+## EDDMAPS RECORDS -------------------------------------------
+
+em_reports = readRDS("inputs/Dynamic/EDDMapS-reports.rds")
 
 # PRE-BAKE GLOBAL OBJECTS -----------------------------
 

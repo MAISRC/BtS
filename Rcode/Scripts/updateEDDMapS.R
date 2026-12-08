@@ -53,8 +53,8 @@ for(sp in speciesCodes) {
              !is.na(lat), !is.na(long), #MUST HAVE VALID COORDINATE DATA.
              long >= -97.22904, long <= -89.48923, 
              lat >= 43.49952, lat <= 49.38436,
-             infestationstatus != "Negative", #MEGAN LET ME KNOW THAT THESE TWO CODES PROBABLY TELL US NOTHING ABOUT THE TAXA THEY APPLY TO THAT'S VALUABLE.
-             managementstatus != "Not Found",
+             !infestationstatus %in% "Negative", #MEGAN LET ME KNOW THAT THESE TWO CODES PROBABLY TELL US NOTHING ABOUT THE TAXA THEY APPLY TO THAT'S VALUABLE.
+             !managementstatus %in% "Not Found", #NEED TO USE THE MATCH OPERATOR HERE BECAUSE == WOULD EVAL TO NA FOR MISSING STATUSES AND THEN DROP THEM! 
              !identificationcredibility %in% c("Negative", "Incorrect", "Unable to Confirm"), #THESE ARE FUNCTIONALLY NEGATIVE OBSERVATIONS, SO REMOVE.
              is.na(reviewed) | reviewed == TRUE, #ONLY ACCEPT REVIEWED RECORDS
              !is.na(year) #MUST HAVE A VALID YEAR
@@ -81,6 +81,15 @@ allDat$scientificname = NULL
 #CONVERT TO SF ONCE
 allDat_sf = allDat %>% 
   st_as_sf(crs = 4326, coords = c("long", "lat"))
+
+#PRODUCE A BRIEF SUMMARY OF THE NUMBERS OF TOTAL REPORTS TO EDDMAPS OVER TIME.
+em_reports = allDat_sf %>% 
+  st_drop_geometry() %>% 
+  group_by(year) %>% 
+  summarize(reports = n()) %>% 
+  arrange(year)
+
+saveRDS(em_reports, "inputs/Dynamic/EDDMapS-reports.rds")
 
 lakesDB = readRDS("inputs/Static/allMNlakepolygons.rds") #MATCHING TO POLYGONS
 

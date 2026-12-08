@@ -25,7 +25,7 @@ a {
   color: #704D00;
   text-decoration: underline;
   margin: 1px;
-  padding 1px;
+  padding: 1px;
 }
 
 a:hover {
@@ -380,7 +380,7 @@ a.leaflet-control-zoom-out, a.leaflet-control-zoom-in {
   align-items: center;
 }
 
-#infest_graph_div, #scope_filtering_div, section#infest_map_div {
+#infest_graph_div, #scope_filtering_div, section#infest_map_div, section#prevention_actions_div {
   max-width: 80%;
   width: 80%;
 }
@@ -470,7 +470,7 @@ button.subsection-buttons h3 {
   display: block;
 }
 
-/*TOTALLY A MYSTER WHY I SHOULD NEED THIS BUT THERE ARE GAPS OTHERWISE */
+/*TOTALLY A MYSTERY WHY I SHOULD NEED THIS BUT THERE ARE GAPS OTHERWISE */
 a.explainer-links {
   margin-left: -4px;
   margin-right: -4px;

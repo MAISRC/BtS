@@ -60,7 +60,11 @@ init5 = init4 %>%
     any(new_status == "positive") ~ "positive", #UNKNOWNS ARE POSITIVES.
     TRUE ~ "negative",
   ), .by = c(DOW, species, year)) %>%
-  mutate(last_neg_year = max(year[yearly_status == "negative"], NA), #TO ALIGN W/ OTHER TERMINOLOGY
+  mutate(last_neg_year = {
+    if(any(yearly_status == "negative")) {
+    max(year[yearly_status == "negative"])
+    } else { NA }
+    }, #TO ALIGN W/ OTHER TERMINOLOGY
          .by = c(DOW, species)) %>% 
   filter_out(yearly_status == "negative" & year < last_neg_year) %>% 
   distinct(DOW, species, year, yearly_status, .keep_all = TRUE) %>% 
