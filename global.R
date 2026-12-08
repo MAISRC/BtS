@@ -103,12 +103,13 @@ make_saturation_caption = function(byArea = FALSE) {
   tags$figcaption(
     if(byArea) "Approx. % of MN waterbody area invaded." else "Approx. % of MN waterbodies invaded.",
     make_tooltip(
+      pos = "bottom",
       tooltipText = tagList(
         tags$p("Estimated invasion saturation (%):"),
         if(byArea) {
-          tags$p("\\[\\widehat{S}_A = 100 \\times \\frac{I_A / p_d}{A \\, T \\, p_h}\\]")
+          tags$p("\\[\\widehat{S}_A = 100 \\times \\frac{(I_A / p_d)\\,(1 - p_e)}{A \\, T \\, p_h}\\]")
         } else {
-          tags$p("\\[\\widehat{S} = 100 \\times \\frac{I / p_d}{W \\, T \\, p_h}\\]")
+          tags$p("\\[\\widehat{S} = 100 \\times \\frac{(I / p_d)\\,(1 - p_e)}{W \\, T \\, p_h}\\]")
         },
         tags$ul(
           tags$li(tags$strong(if(byArea) "\\(I_A\\): " else "\\(I\\): "),
@@ -117,8 +118,10 @@ make_saturation_caption = function(byArea = FALSE) {
                   if(byArea) "Total area of all waterbodies that meet your selections." else "Total number of waterbodies that meet your selections."),
           tags$li(tags$strong("\\(T\\): "), "Total number of invaders that meet your selections."),
           tags$li(tags$strong("\\(p_d\\): "), "Fraction of true infestations that have been successfully documented (your percentage divided by 100)."),
+          tags$li(tags$strong("\\(p_e\\): "), "Fraction of past documented infestations assumed to be gone/extirpated (your percentage divided by 100)."),
           tags$li(tags$strong("\\(p_h\\): "), "Fraction of lakes/lake area actually inhabitable (your percentage divided by 100).")
         ),
+        if(byArea) tags$p("In area mode, the gone fraction is also assumed to apply to invaded area."),
         if(byArea) tags$p("Note: Lake Superior is excluded from both area totals due to its disproportionate size.")
       )
     )

@@ -8,6 +8,7 @@ shinyServer(function(input, output, session) {
   curr_sat_sf = reactiveVal(startingDF) #LESS FILTERED VERSION FOR CALCULATING SATURATION
   habitability_debounced = debounce(reactive({input$habitability_selector}), 350) #THESE OVERREACT A BIT TO SLOW TYPING OTHERWISE  
   known_debounced = debounce(reactive({input$known_selector}), 350)
+  extirp_debounced = debounce(reactive({input$extirp_selector}), 350)
   acres_debounced = debounce(reactive({input$exclude_small_wbs}), 350)
   map4download = reactiveVal(FALSE) #A COPY OF THE RENDERED MAP
   chgovertime_download = reactiveVal(FALSE) #A COPY OF THE RENDERED CHANGE OVER TIME GRAPH.
@@ -613,6 +614,7 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
          input$exclude_noaccess, #ALSO CAN CHANGE THE DENOMINATOR BY CREATING A LOT MORE COUNTIES THAT MIGHT BE 0S. 
          habitability_debounced(),
          known_debounced(),
+         extirp_debounced(),
          input$saturation_byarea
     ), 
     priority = -1, { #WE WANT THIS TO RUN ALWAYS *AFTER* THE UPDATE CURR DF OBSERVER RUNS.
@@ -671,17 +673,19 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
       distinct(DOW, species) %>% #ONLY 1 ROW PER SPECIES AND LAKE!
       nrow()
       
-    #THEN INCREASE THAT NUMBER ACCORDING TO USER'S ASSUMPTION ABOUT THE FRACTION OF TRUE INFESTATIONS WE ALREADY KNOW ABOUT. 
-    possible_true_infestations = known_true_infestations * (1 / (input$known_selector/100)) #CALC
+    #THEN INCREASE THAT NUMBER ACCORDING TO USER'S ASSUMPTION ABOUT THE FRACTION OF TRUE INFESTATIONS WE ALREADY KNOW ABOUT AS WELL AS THE FRACTION OF PAST INFESTATIONS THAT ARE NOW GONE. 
+    possible_true_infestations = known_true_infestations * 
+      (1 / (input$known_selector/100)) *
+      (1 - (input$extirp_selector/100)) #REDUCE IN DIRECT PROPORTION BY THIS AMOUNT. 
     
     #THEN CALC ESTIMATED SATURATION: UNKNOWN+KNOWN INFESTATIONS / POSSIBLE INFESTATIONS.
     estimated_saturation = round(
       ((possible_true_infestations / user_possible_infestations) * 100
     ), 2)
     
-    #FOR THE GRAPH, MODIFY THE CUM INFS BY THE TWO ASSUMPTIONS
+    #FOR THE GRAPH, MODIFY THE CUM INFS BY THE three ASSUMPTIONS
     
-    cumInf_per_year$prop_sat_adj = ((cumInf_per_year$cumN * (1 / (input$known_selector/100))) / (total_possible_infestations * (input$habitability_selector/100)))
+    cumInf_per_year$prop_sat_adj = ((cumInf_per_year$cumN * (1 / (input$known_selector/100)) * (1- (input$extirp_selector)/100)) / (total_possible_infestations * (input$habitability_selector/100)))
     
     cumInf_per_year$tooltip_text = paste0(
           "Year: ", cumInf_per_year$year, "<br>",
@@ -765,7 +769,9 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
       #THESE CALCS PROCEED MUCH AS ABOVE. 
       total_known_infested_area = sum(known_true_infestations$LAKE_SIZE)
       
-      possible_true_infested_area = total_known_infested_area * (1 / (input$known_selector/100))
+      possible_true_infested_area = total_known_infested_area * 
+        (1 / (input$known_selector/100)) *
+        (1 - (input$extirp_selector/100))
       
       estimated_saturation = round(
         ((possible_true_infested_area / user_possible_area_infestable) * 100
@@ -783,7 +789,7 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
       cumArea_per_year = data.frame(year = inf_per_year_area$year, cumArea) #KNOWN INFESTATION SATURATION OVER TIME, BASED ON NO MODIFYING ASSUMPTIONS.
       
       #MODIFY THE CUM AREAS BY THE TWO ASSUMPTIONS
-      cumArea_per_year$cumArea_adj = ((cumArea_per_year$cumArea * (1 / (input$known_selector/100))) / user_possible_area_infestable)
+      cumArea_per_year$cumArea_adj = ((cumArea_per_year$cumArea * (1 / (input$known_selector/100)) * (1- (input$extirp_selector/100))) / user_possible_area_infestable)
       
         cumArea_per_year$tooltip_text = paste0(
           "Year: ", cumArea_per_year$year, "<br>",
@@ -954,6 +960,20 @@ observeEvent(input$exclude_rares, {
     
     if(input$habitability_selector < 0) {
       updateNumericInput(session, "habitability_selector", value = 0)
+    }
+    
+  })
+  
+  observeEvent(input$extirp_selector, priority = 2, {
+    
+    req(isTruthy(input$extirp_selector))
+    
+    if(input$extirp_selector > 100) {
+      updateNumericInput(session, "extirp_selector", value = 100)
+    }
+    
+    if(input$extirp_selector < 0) {
+      updateNumericInput(session, "extirp_selector", value = 0)
     }
     
   })

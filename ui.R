@@ -290,7 +290,7 @@ tags$section(
   
   #### INFESTATION MAP ---------------------------------------------------------
   tags$figure(
-    tags$figcaption("Map showing waterbodies (points) with credible, documented observations of invaders, given your current filters (see next section). Hover points for more information."),
+    tags$figcaption(HTML("Map showing waterbodies (points) with credible, documented observations of invaders, given your current filters (see next section). Hover points for more information. <strong>Note: The map shows infestations <em>ever</em> recorded at each waterbody, regardless of when the observation was; it may not reflect <em>current</em> infestation statuses due to under-reporting, extirpations, etc.</strong>")),
     downloadButton("download_map_records", 
                    label = HTML("Download the data as CSV."), 
                    icon = NULL, 
@@ -503,11 +503,12 @@ shinyjs::hidden(
   tags$section(
     id = "saturation_explainer",
     p("Prevention can only work when there's something left to prevent! What fraction of Minnesota's waterbodies  haven't", em("yet"), "been invaded but remain invadable? Or, said differently, \"How close to fully invaded\" are we?"),
-    p("The answer hinges on three factors: "),
+    p("The answer hinges on four factors: "),
     tags$ul(
-      tags$li("Which waterbodies, regions, and taxa are we considering? (Here, we'll respect your selections in the earlier section)"),
+      tags$li("Which waterbodies, regions, and taxa are we considering? (Here, we'll respect your selections in the earlier filters section)"),
       tags$li("What fraction of waterbodies is actually \"invadable?\" (you'll set that assumption in this section), and"),
-      tags$li("Do we know about all invasions, or is there some fraction we don't yet know about? (you'll set this assumption in this section too)")
+      tags$li("Do we know about all invasions, or is there some fraction we don't yet know about? (you'll set this assumption in this section too)"),
+      tags$li("In theory, at least, invasions may die out or be extirpated. What fraction of invasions that we've documented in the past are no longer present? (You can set this assumption in this section also)")
     ),
     p("We know the percentage of waterbodies that are inhabitable is less than 100% and varies by species. Research (Kanankege",
       em("et al."), "2019 (",
@@ -561,6 +562,13 @@ shinyjs::hidden(
                  max = 100, 
                  step = 1
                  ),
+    numericInput("extirp_selector",
+                 label = "% of past infestations now gone/extirpated", 
+                 value = 0, #LET'S START THIS AT 0 OR ELSE SOMETHING SMALL. 
+                 min = 0, 
+                 max = 100, 
+                 step = 1
+    ),
     checkboxInput("saturation_byarea",
                   label = div("Calculate invasion saturation by total waterbody area instead.",
                               make_tooltip(tooltipText = tagList(
@@ -643,7 +651,7 @@ br(),
 #Insert a footer with links, contact info, funding credits, and current version number.
 tags$footer(
 HTML("<br>Beating The Spread was created by the Minnesota Aquatic Invasive Species Research Center at the University of Minnesota by <address><a href='mailto:bajcz003@umn.edu'>Dr. Alex Bajcz (bajcz003@umn.edu)</a></address>.<br>
-App last updated Dec. 8 2026. Version 0.1.0. MAISRC is committed to FAIR data practices. All code and data are available on the app's <a href='https://github.com/MAISRC/BtS' target='_blank' rel='noopener noreferrer' aria-label='GitHub Profile'>
+App last updated Dec. 8 2026. Version 0.1.1. MAISRC is committed to FAIR data practices. All code and data are available on the app's <a href='https://github.com/MAISRC/BtS' target='_blank' rel='noopener noreferrer' aria-label='GitHub Profile'>
   <svg height='24' width='24' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'>
     <path d='M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z'></path>
   </svg>Github Repository.
