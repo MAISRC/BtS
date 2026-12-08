@@ -380,9 +380,12 @@ a.leaflet-control-zoom-out, a.leaflet-control-zoom-in {
   align-items: center;
 }
 
-#infest_graph_div, #scope_filtering_div, section#infest_map_div, section#prevention_actions_div {
+section#infest_graph_div, section#scope_filtering_div, 
+section#infest_map_div, section#prevention_actions_div,
+section#purpose_div, section#prevention_actions_div {
   max-width: 80%;
   width: 80%;
+  margin-top: 25px;
 }
 
 span.irs-grid-text, span.irs-min, span.irs-max, span.irs-from, span.irs-to {

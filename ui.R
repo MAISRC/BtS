@@ -195,27 +195,27 @@ shinyjs::hidden(tags$section(
   id = "purpose_div",
   tags$div(
     id = "purpose_explainer",
-  tags$p(HTML("<i>MAISRC is building \"Beating the Spread\" (BtS for short) to meet a nested set of needs:</i>")),
+  tags$p(HTML("<i>MAISRC is building \"Beating the Spread\" (BtS for short) to try to meet a nested set of needs currently not being met by anything/anyone else:</i>")),
   
   actionButton("purpose_one", 
-               label = div(tags$h3("We need as complete a record of what Minnesota waterbodies are invaded with what aquatic invaders as possible")),
+               label = div(tags$h3("We need as complete a record of what waterbodies are invaded with which AIS as possible")),
                icon = icon("plus"),
                class = "subsection-buttons"),
   shinyjs::hidden(
     div(id = "purpose-sub1",
-  tags$h4("Why do we need this?"),
-  tags$ul("For a few reasons, including:",
+  tags$h4("Why do we need this? For many reasons, including: "),
+  tags$ul(
     tags$li("To know which waterbodies need protection, study, and/or management"),
     tags$li("To accurately account for the status of Minnesota's aquatic invasion and"),
     tags$li("To better align behaviors with waterbody status (e.g., prioritizing monitoring at uninfested waterbodies near infested ones).")
   ),
   tags$h4(HTML("Isn't that what the <a href = 'https://www.dnr.state.mn.us/invasives/ais/infested.html' target = '_blank'>Infested Waters List</a> is?")),
-  tags$p("Intentionally, no. The Infested Waters List (IWL) is a legal document. As such, it records known invasions by some but not all invaders. It also lists many waterbodies as invaded because they share a natural connection to other, invaded waterbodies whether such invasions have been independently confirmed or not. To account for these factors, BtS supplements the IWL by pulling from additional data sources and adding in species the IWL isn't legally required to track."),
-  tags$p("Once we have a more comprehensive record of Minnesota's invasion status, we can address a second need...")
+  tags$p("Intentionally, no. The Infested Waters List (IWL) is primarily a legal document rather than a tracking document. BtS supplements the IWL by pulling from additional data sources and adding in species the IWL isn't legally required to track."),
+  tags$p("With a more complete record of Minnesota's AIS status, we could address a second need...")
   )),
   
   actionButton("purpose_two", 
-               label = div(tags$h3(HTML("We need to know how <i>incomplete</i> our knowledge of Minnesota's invasion is"))),
+               label = div(tags$h3(HTML("We need to know how *incomplete* even our best-available AIS record is"))),
                icon = icon("plus"),
                class = "subsection-buttons"),
 
@@ -227,7 +227,7 @@ shinyjs::hidden(tags$section(
           tags$li("More easily identify gaps in AIS reporting and"),
           tags$li("Better direct surveillance towards areas of increased risk.")),
   tags$p(HTML("In fact, one goal of BtS is to <i>support and incentivize more thorough surveillance and reporting of aquatic invasions in the state</i>.")),
-  tags$p("A third need BtS is intended to meet is..."),
+  tags$p("A really accurate record of Minnesota's AIS status would allow us to address a third need..."),
     )),
   
   actionButton("purpose_three", 
@@ -237,43 +237,44 @@ shinyjs::hidden(tags$section(
   
   shinyjs::hidden(
     div(id = "purpose-sub3",
-  tags$p("Only with a largely complete record of Minnesota's invasion status can we ask how that status has evolved through time. Critically, we might wonder: Is the rate of new invasions increasing or decreasing? How quickly? If it's decreasing, what's working? If it's increasing, what do we need to do differently?"),
+  tags$p("Only with a reasonably complete record of Minnesota's invasion status can we ask how that status has evolved through time. Critically, we might wonder: Is the rate of new invasions increasing or decreasing? How quickly? If it's decreasing, what's working? If it's increasing, what do we maybe need to do differently?"),
   tags$p("The possibility that the rate of new invasions in the state could be decreasing relates to another need BtS is designed to serve..."),
     )),
   
   actionButton("purpose_four", 
-              label = div(tags$h3("We need to know if the state is becoming saturated with invaders")),
+              label = div(tags$h3("We need to know if the state is becoming \"saturated\" with invaders")),
               icon = icon("plus"),
               class = "subsection-buttons"),
   
   shinyjs::hidden(
     div(id = "purpose-sub4",
-  tags$p("Prevention can only work if there's anything left to prevent! If all habitable waterbodies were already invaded by every possible invader, they'd be \"fully invaded\"--no further prevention would do anything. With a more complete invasion record, we can more confidently estimate just how close to \"invasion-saturated\" we are and thus how much benefit prevention efforts could still have vis-a-vis management or adaptation."),
+  tags$p("Prevention can only work if there's anything left to prevent! If all habitable waterbodies were already invaded by every possible invader, they'd be \"fully invaded\"--no further prevention would have anything left to prevent. With a more complete invasion record, we can more confidently estimate just how close to \"invader saturated\" we might be and thus how much benefit prevention could still have vis-a-vis management or adaptation."),
   tags$p("That relates to the last need BtS is designed to serve...")
     )),
   
   actionButton("purpose_five", 
-               label = div(tags$h3("We need to estimate the benefit (if any) of our AIS spread prevention and management to date")),
+               label = div(tags$h3("We need to estimate the benefit (if any) of our AIS spread prevention and management")),
                icon = icon("plus"),
                class = "subsection-buttons"),
   
   shinyjs::hidden(
     div(id = "purpose-sub5",
-  tags$ul("To evaluate how effective our anti-AIS efforts to date have been, we need to combine two data streams: ",
+        tags$p("To evaluate how effective our anti-AIS efforts to date have been, we need to combine two very different data streams: "),
+  tags$ul(
           tags$li(HTML("Measures of <i>outcomes</i> (e.g., how has the rate of new invasions changed?) and")), 
-          tags$li(HTML("Measures of our <i>efforts</i> to change those outcomes (e.g., how many watercraft inspections have we done?)")),
+          tags$li(HTML("Measures of our <i>efforts</i> to influence those outcomes (e.g., how many watercraft inspections did we do?)")),
   ),
   tags$p("By compiling as complete a record of outcomes (invasions) as we can, BtS can hopefully enable investigations of the impacts, if any, our AIS prevention and management efforts have had.")
     )),
-  tags$p("Across all the sections of the BtS dashboard, you'll be able to..."),
+  tags$p("Across all of BtS's sections, you'll be able to..."),
          tags$ol(
            tags$li("See the best-available record of known invasions we've been able to assemble"),
-           tags$li("Report new or previously unreported invasions"),
-           tags$li("Examine changes in the rate of known invasions over time"),
+           tags$li("Report new or previously unreported invasions to help address the AIS reporting gap"),
+           tags$li("Examine changes in the rate of invasions over time"),
            tags$li("Predict the current level of invasion saturation in the state and"),
-           tags$li("Analyze whether AIS prevention and management has worked to slow the spread of new invasions.")
+           tags$li("Analyze whether AIS prevention and management may have worked to slow the spread of new invasions.")
          ),
-  tags$p(HTML("You'll also be able to consider the (many!) assumptions we must grapple with to even ask these questions! Indeed, another goal of BtS is <i>to ensure we're all having the same conversation using the same assumptions and terminology</i>."))
+  tags$p(HTML("You'll also be able to consider the (many!) assumptions we must grapple with to even ask these questions! Indeed, another goal of BtS is <i>to ensure we're all having the same conversation using the same assumptions and terminology</i>. Or, at least, to appreciate that the answers we get may depend on the specific assumptions we make."))
   )
 )),
 br(),
@@ -290,7 +291,7 @@ tags$section(
   
   #### INFESTATION MAP ---------------------------------------------------------
   tags$figure(
-    tags$figcaption(HTML("Map showing waterbodies (points) with credible, documented observations of invaders, given your current filters (see next section). Hover points for more information. <strong>Note: The map shows infestations <em>ever</em> recorded at each waterbody, regardless of when the observation was; it may not reflect <em>current</em> infestation statuses due to under-reporting, extirpations, etc.</strong>")),
+    tags$figcaption(HTML("Map showing waterbodies (points) with credible, documented observations of invaders, given your current filters (see next section). Hover points for more information. <strong>Note: The map shows infestations <em>ever</em> recorded at each waterbody, regardless of when the observation was; it may not reflect <em>current</em> infestation statuses due to under-reporting, extirpations, data-filtering assumptions, etc.</strong>")),
     downloadButton("download_map_records", 
                    label = HTML("Download the data as CSV."), 
                    icon = NULL, 
@@ -305,7 +306,7 @@ tags$section(
     leafletOutput("infest_map", width = "100%", height = "450px"),
   ),
   tags$h3(HTML("Know of an invasion that's <em>not</em> shown here?")),
-  tags$p(HTML("Please report it using the <a href= 'https://www.eddmaps.org/report/index.cfm#' target = '_blank'>EDDMapS submission portal!</a> Doing so helps everyone in the state better understand Minnesota's invasion status. Once confirmed by the Minnesota DNR, your report will show up here within a week."))
+  tags$p(HTML("Please report it using the <a href= 'https://www.eddmaps.org/report/index.cfm#' target = '_blank'>EDDMapS submission portal!</a> Doing so helps everyone in the state better understand Minnesota's invasion status. Once confirmed by the Minnesota DNR, your report would show up here within a week."))
 ),
 br(),
 
@@ -345,7 +346,8 @@ tags$fieldset(
                                          tags$li("The taxon would warrant a concomitant response, such as surveillance, prevention, containment, control, or quarantine efforts."),
                                          tags$li("The taxon is an aquatic invader insofar as it is managed as one.")
                                        ),
-                                       tags$span("It's not a requirement that the taxon already be documented as present within the state. Also, for simplicity, some taxa, such as narrow-leaf and hybrid cattails, are treated as a single taxon for the purposes of the dashboard even though, from a management perspective, they are often treated very differently.")
+                                       tags$span("It's not a requirement that the taxon already be documented as present within the state. Also, for simplicity, some taxa, such as narrow-leaf and hybrid cattails, are treated as a single taxon for the purposes of the dashboard even though, from a management perspective, they are often treated very differently."), br(), br(), 
+                                       tags$span("*These taxa are considered both aquatic and terrestrial invasive species. Because we limit to only locations designated by the state as waterbodies, our record of them will under-report their prevalence in the state.")
                                      )
                                    )),
                        choices = taxa2pick, #SEE GLOBAL.R
@@ -387,7 +389,7 @@ tags$fieldset(
            
            pickerInput("wb_types", 
                        label = div("Waterbody types", make_tooltip(tooltipText = tagList(
-                         tags$span("The MN DNR designated inland waterbodies into several classifications. We've included all those at all likely to receive aquatic invasive species management. For more details, consult "),
+                         tags$span("The MN DNR designates inland waterbodies into several classifications. We've included all those at all likely to receive aquatic invasive species management. For more details, consult "),
                          tags$a(href = "https://www.dnr.state.mn.us/waters/watermgmt_section/pwpermits/pw_definition.html", target = "_blank", "the statutes governing the definitions of different types of waterbodies.")
                        ))),
                        choices = sort(unique(IWL_allSources$wb_class)), 
@@ -476,7 +478,7 @@ shinyjs::hidden(
   
   #### CHANGE GRAPH ---------------------------------------------------------
   tags$figure(
-    tags$figcaption("Line graph showing numbers of new documented cases (y-axis) per year (x-axis) by invader (colors). Hover lines for more info. Double-click legend keys to select single species; single-click to remove species."),
+    tags$figcaption("Line graph showing numbers of new documented cases (y-axis) per year (x-axis) by invader (colors). Hover lines for more info. Double-click legend keys to select single species; single-click to remove species. Click and drag to zoom when zoom feature is selected; double-click to reset."),
     downloadButton("chgovertime_download", 
                    label = HTML("Download current graph as HTML."), 
                    icon = NULL, 
@@ -506,9 +508,9 @@ shinyjs::hidden(
     p("The answer hinges on four factors: "),
     tags$ul(
       tags$li("Which waterbodies, regions, and taxa are we considering? (Here, we'll respect your selections in the earlier filters section)"),
-      tags$li("What fraction of waterbodies is actually \"invadable?\" (you'll set that assumption in this section), and"),
-      tags$li("Do we know about all invasions, or is there some fraction we don't yet know about? (you'll set this assumption in this section too)"),
-      tags$li("In theory, at least, invasions may die out or be extirpated. What fraction of invasions that we've documented in the past are no longer present? (You can set this assumption in this section also)")
+      tags$li("What fraction of waterbodies is actually \"invadable?\""),
+      tags$li("Do we know about all invasions, or is there some fraction we don't yet know about? and"),
+      tags$li("In theory, at least, invasions may die out or be extirpated. What fraction of invasions that we've documented in the past are no longer present?")
     ),
     p("We know the percentage of waterbodies that are inhabitable is less than 100% and varies by species. Research (Kanankege",
       em("et al."), "2019 (",
@@ -539,7 +541,7 @@ shinyjs::hidden(
         rel = "noopener",
         class = "explainer-links"
       ),
-      ")) put the percentage of infestations we don't know about as high as 75%! That'd mean there are 4x as many infestations as have been documented so far; we'd like to think that's not true in Minnesota, but we don't know for sure."
+      ")) put the percentage of infestations we don't know about as high as 75%! That'd mean there are 4x as many infestations as have been documented so far; we'd like to think that's not true in Minnesota in the present (especially with a more complete record of the infestations we know about!), but we don't know for sure."
     )
   ),
   fluidRow(
@@ -547,7 +549,8 @@ shinyjs::hidden(
            
   #### SATURATION ASSUMPTIONS ---------------------------------------------------------
   tags$fieldset(
-    tags$legend("Use these toggles to set assumptions about how invadable MN waterbodies are, on average, and how many invasions have been documented. Use selectors elsewhere to control which taxa, regions, and waterbodies are included."),
+    tags$legend(HTML("Use these toggles to set assumptions about how invadable MN waterbodies are, on average, and how many invasions have been documented. Use selectors elsewhere to control which taxa, regions, and waterbodies are included. <strong>Note: Your selections in the \"Which waterbodies and taxa are we considering?\" section also affect the calculations in this section!</strong>"),
+                style = 'display: inline;'),
     numericInput("habitability_selector",
                  label = "% of waterbodies habitable", 
                  value = startingHabitability, #SEE GLOBAL.R
@@ -607,14 +610,14 @@ br(),
 ### AIS SPREAD PREVENTION AND MANAGEMENT DIV ---------------------------------------------------------
 
 actionButton("prevention_actions_button", 
-             label = div(h2("What have we done to counter Minnesota's AIS invasion?")),
+             label = div(h2("EXPERIMENTAL: What have we done to counter Minnesota's AIS invasion?")),
              icon = icon("plus"),
              class = "section-buttons",
              `aria-expanded` = "false"),
 hidden(tags$section(
   id = "prevention_actions_div",
   
-  column(width = 3, 
+  fluidRow(
          pickerInput("effort_meas",
                      label = "Measure of effort", 
                      choices = c("Statewide inspections" = "inspects",
@@ -626,10 +629,15 @@ hidden(tags$section(
          ),
   
   #### EFFORT OVER TIME GRAPH ---------------------------------------------------------
-  column(width = 9,
-         
+  fluidRow(
          tags$figure(
            uiOutput("effort_fig_caption"),
+    downloadButton("download_effort_records", 
+                          label = HTML("Download the data as CSV."), 
+                          icon = NULL, 
+                          class = "link-style-btn", 
+                          style = "padding: 0; border: none; background: none; cursor: pointer; text-align: left; margin-bottom: 10px; display: inline; margin-left: auto; margin-right: auto; text-wrap: wrap;"),
+           br(),
     downloadButton("effortovertime_download", 
                    label = HTML("Download current graph as HTML."), 
                    icon = NULL, 
@@ -651,7 +659,7 @@ br(),
 #Insert a footer with links, contact info, funding credits, and current version number.
 tags$footer(
 HTML("<br>Beating The Spread was created by the Minnesota Aquatic Invasive Species Research Center at the University of Minnesota by <address><a href='mailto:bajcz003@umn.edu'>Dr. Alex Bajcz (bajcz003@umn.edu)</a></address>.<br>
-App last updated Dec. 8 2026. Version 0.1.1. MAISRC is committed to FAIR data practices. All code and data are available on the app's <a href='https://github.com/MAISRC/BtS' target='_blank' rel='noopener noreferrer' aria-label='GitHub Profile'>
+App last updated Dec. 8 2026. Version 0.1.2. MAISRC is committed to FAIR data practices. All code and data are available on the app's <a href='https://github.com/MAISRC/BtS' target='_blank' rel='noopener noreferrer' aria-label='GitHub Profile'>
   <svg height='24' width='24' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'>
     <path d='M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z'></path>
   </svg>Github Repository.

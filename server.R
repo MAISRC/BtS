@@ -13,6 +13,7 @@ shinyServer(function(input, output, session) {
   map4download = reactiveVal(FALSE) #A COPY OF THE RENDERED MAP
   chgovertime_download = reactiveVal(FALSE) #A COPY OF THE RENDERED CHANGE OVER TIME GRAPH.
   effortovertime_download = reactiveVal(FALSE) #A COPY OF THE RENDERED CHANGE OVER TIME GRAPH.
+  effort_data4download = reactiveVal(FALSE)
   satovertime_download = reactiveVal(FALSE) #A COPY OF THE RENDERED CHANGE IN SATURATION OVER TIME GRAPH.
   
 # NON-MODULARIZED SERVER CODE -------------------------------------
@@ -190,7 +191,7 @@ shinyServer(function(input, output, session) {
                           linewidth = 2, 
                           tickfont = list(family = "Open Sans", color='black', size = 14),
                           titlefont = list(family = "Open Sans", color="black", size = 18),
-                          fixedrange = TRUE), 
+                          fixedrange = FALSE), 
              yaxis = list(title = "% infestations of those thought possible", 
                           linecolor = "black", 
                           linewidth = 2, 
@@ -256,6 +257,8 @@ shinyServer(function(input, output, session) {
     captioninsert = " by program (colors)"
     url = "https://www.lrl.mn.gov/mndocs/edocspre2003"
     
+    effort_data4download(mnInspects_l)
+    
     } #END INSPECTS
     
     if(input$effort_meas == "manag_money") {
@@ -296,6 +299,8 @@ shinyServer(function(input, output, session) {
       yvarinsert = "total fiscal-year spending on AIS-related control and management by the MN DNR's Invasive Species Program (adjusted to 2026 dollars) "
       captioninsert = ""
       url = "https://www.lrl.mn.gov/mndocs/edocspre2003"
+      
+      effort_data4download(manag_tmp)
       
     } #END CONTROL+MANAGEMENT SPENDING
       
@@ -338,6 +343,8 @@ shinyServer(function(input, output, session) {
       captioninsert = ""
       url = "https://www.lccmr.mn.gov/projects/all_projects8.php"
       
+      effort_data4download(lccmr_tmp)
+      
       } #END LCCMR SPENDING
     
     if(input$effort_meas == "eddmaps_reports") {
@@ -378,6 +385,8 @@ shinyServer(function(input, output, session) {
       captioninsert = ""
       url = "https://eddmaps-data-usg.hub.arcgis.com/api/search/definition/"
       
+      effort_data4download(em_tmp)
+      
     } #END EDDMAPS REPORTING
    
   g = g %>%
@@ -389,7 +398,7 @@ shinyServer(function(input, output, session) {
                           linewidth = 2,
                           tickfont = list(family = "Open Sans", color='black', size = 14),
                           titlefont = list(family = "Open Sans", color="black", size = 18),
-                          fixedrange = TRUE),
+                          fixedrange = FALSE),
              yaxis = list(title = ytitle,
                           linecolor = "black",
                           linewidth = 2,
@@ -400,7 +409,7 @@ shinyServer(function(input, output, session) {
   effortovertime_download(g)
   
   output$effort_fig_caption = renderUI({
-    tags$figcaption(HTML(paste0("Line graph showing the statewide ", yvarinsert, " (y-axis) per year (x-axis)", captioninsert, ". Hover lines for more info. Double-click legend keys to select a series; single-click to remove series. <strong>AI USE DISCLOSURE: OpenAI's Codex AI Agent was utilized to compile the data reported here from <a href = '", url, "' target = '_blank' class = 'explainer-links'> publicly available sources</a>. Their accuracy has not yet been fully verified.</strong>")))
+    tags$figcaption(HTML(paste0("Line graph showing the statewide ", yvarinsert, " (y-axis) per year (x-axis)", captioninsert, ". Hover lines for more info. Double-click legend keys to select a series; single-click to remove series. Click and drag to zoom when zoom feature is selected; double-click to reset. <strong>AI USE DISCLOSURE: OpenAI's Codex AI Agent was utilized to compile the data reported here from <a href = '", url, "' target = '_blank' class = 'explainer-links'>  publicly available sources </a>. Their accuracy has not yet been fully verified.</strong>")))
   })
 
   g
@@ -722,7 +731,7 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
                      tickfont = list(family = "Open Sans", color='black', size = 14),
                      titlefont = list(family = "Open Sans", color="black", size = 18),
                      range = c(min(cumInf_per_year$year), max(cumInf_per_year$year)),
-                     fixedrange = TRUE))
+                     fixedrange = FALSE))
       )
     
     satovertime_download(plot_ly(
@@ -744,7 +753,7 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
                           tickfont = list(family = "Open Sans", color='black', size = 14),
                           titlefont = list(family = "Open Sans", color="black", size = 18),
                           range = c(min(cumInf_per_year$year), max(cumInf_per_year$year)),
-                          fixedrange = TRUE), 
+                          fixedrange = FALSE), 
              yaxis = list(title = "% infestations of those thought possible", 
                           linecolor = "black", 
                           linewidth = 2, 
@@ -826,7 +835,7 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
                        tickfont = list(family = "Open Sans", color='black', size = 14),
                        titlefont = list(family = "Open Sans", color="black", size = 18),
                        range = c(min(cumArea_per_year$year), max(cumArea_per_year$year)),
-                       fixedrange = TRUE))
+                       fixedrange = FALSE))
         )
       
       satovertime_download(plot_ly(
@@ -848,7 +857,7 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
                             tickfont = list(family = "Open Sans", color='black', size = 14),
                             titlefont = list(family = "Open Sans", color="black", size = 18),
                             range = c(min(cumArea_per_year$year), max(cumArea_per_year$year)),
-                            fixedrange = TRUE), 
+                            fixedrange = FALSE), 
                yaxis = list(title = "% infested area of that thought possible", 
                             linecolor = "black", 
                             linewidth = 2, 
@@ -1049,6 +1058,15 @@ observeEvent(input$exclude_rares, {
     function(file) {
       req(effortovertime_download())
       htmlwidgets::saveWidget(effortovertime_download(), file, selfcontained = TRUE)
+    }
+  )
+  
+  ## EFFORT OVER TIME RECORDS -------------------------------------------------------
+  
+  output$download_effort_records = downloadHandler(
+    filename = "BtS_effort_records.csv",
+    function(file) {
+      write.csv(isolate(effort_data4download()), file, row.names = FALSE)
     }
   )
   

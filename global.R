@@ -62,13 +62,13 @@ make_infest_graph = function(currDF, pal2use) { #CURRDF HERE IS ALREADY SUMMARIZ
                         linewidth = 2, 
                         tickfont = list(family = "Open Sans", color='black', size = 14),
                         titlefont = list(family = "Open Sans", color="black", size = 18),
-                        fixedrange = TRUE), 
+                        fixedrange = FALSE), 
            yaxis = list(title = "New confirmed infestations", 
                         linecolor = "black", 
                         linewidth = 2, 
                         tickfont = list(family = "Open Sans", color='black', size = 14),
                         fixedrange = TRUE
-           ))
+           )) 
 
 }
 
@@ -342,23 +342,30 @@ names(spp_pal_one) = unique(IWL_allSources$species)
 taxa2pick = sort(unique(IWL_allSources$species))
 names(taxa2pick) = stringr::str_to_sentence(taxa2pick) #NICER NAMES
 
+#REMOVE SOME PROBLEMATIC TAXA TO START.
+speciesExcludedOnStart = c("Narrow-leaved or hybrid cattail", "Nonnative common reed", "Purple loosestrife", "Yellow iris") #MUST BE CAPITALIZED HERE! 
+names(taxa2pick)[names(taxa2pick) %in% speciesExcludedOnStart] =
+  paste0("*", names(taxa2pick)[names(taxa2pick) %in% speciesExcludedOnStart])
+
 ## STARTING DF -------------------------------------------------------------
 #EFFECTS OPINIONATED STARTING CONDITIONS SET BY ME
 excludeRaresStart = TRUE
 excludeConnectionsStart = TRUE
 startingAcreFilter = 10
-startingYear = 1987
+startingYear = 1883
 startingKnown = 50
 startingHabitability = 50
 startingCounties = sort(unique(IWL_allSources$COUNTY))
 startingWBTypes = c("Lake or Pond", "Reservoir", "Riverine polygon", "Wetland")
+speciesExcludedOnStart = tolower(speciesExcludedOnStart) #LOWER CASE FOR PROPER MATCHING ONCE USED FOR FILTERING ABOVE. 
 
 startingDF = IWL_allSources %>% 
   dplyr::filter(
     if(excludeRaresStart) { species %in% setdiff(unique(species), rares) } else { TRUE },
     if(excludeConnectionsStart) { !connected } else { TRUE },
     LAKE_SIZE >= startingAcreFilter,
-    wb_class %in% startingWBTypes
+    wb_class %in% startingWBTypes,
+    !species %in% speciesExcludedOnStart
 )
 
 
