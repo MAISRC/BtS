@@ -334,9 +334,7 @@ rares = IWL_allSources %>%
   st_drop_geometry() %>% 
   distinct(DOW, species, .keep_all = TRUE) %>%  #YOU JUST NEED ONE SPECIES/DOW PAIRING FOR THIS, IRRESPECTIVE OF YEAR.
   summarize(n = n(), .by = species) %>% 
-  filter(n < 10) %>% 
-  pull(species) %>% 
-  unname() #***UNCLEAR WHY THESE ARE NAMED
+  arrange(desc(n))
 
 #COLOR PALETTES FOR THE NEW INFESTATIONS OVER TIME GRAPH
 spp_pal_all = viridis(
@@ -364,7 +362,7 @@ names(taxa2pick)[names(taxa2pick) %in% speciesExcludedOnStart] =
 
 ## STARTING DF -------------------------------------------------------------
 #EFFECTS OPINIONATED STARTING CONDITIONS SET BY ME
-excludeRaresStart = TRUE
+excludeRaresStart = 10
 excludeConnectionsStart = TRUE
 startingAcreFilter = 10
 startingYear = min(IWL_allSources$year, na.rm=T)
@@ -376,7 +374,7 @@ speciesExcludedOnStart = tolower(speciesExcludedOnStart) #LOWER CASE FOR PROPER 
 
 startingDF = IWL_allSources %>% 
   dplyr::filter(
-    if(excludeRaresStart) { species %in% setdiff(unique(species), rares) } else { TRUE },
+    species %in% rares$species[rares$n >= excludeRaresStart], 
     if(excludeConnectionsStart) { !connected } else { TRUE },
     LAKE_SIZE >= startingAcreFilter,
     wb_class %in% startingWBTypes,

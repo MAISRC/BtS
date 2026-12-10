@@ -478,3 +478,9 @@ a.explainer-links {
   margin-left: -4px;
   margin-right: -4px;
 }
+
+button.bs-select-all, button.bs-deselect-all {
+  max-width: 50%;
+  width: 100%;
+  min-width: unset;
+}

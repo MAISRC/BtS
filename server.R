@@ -574,7 +574,7 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
              source %in% input$infest_source,
              wb_class %in% input$wb_types,
              if(input$exclude_noaccess == TRUE) { DOW %in% pub_accesses } else { TRUE },
-             if(input$exclude_rares == TRUE) { species %in% setdiff(unique(species), rares) } else { TRUE }, #IF WE'RE EXCLUDING RARES, SPECIES HAS TO BE W/IN SET THAT DOESN'T INCLUDE ANY OF THE RARE ONES.
+             species %in% rares$species[rares$n >= input$exclude_rares], 
              LAKE_SIZE >= acres_debounced()
              ) %>% 
       filter(year == min(year), .by = c(DOW, species)) %>% #MUCH AS IN GLOBAL.R, THIS COMMAND WILL RESOLVE THE COLLISIONS SUCH THAT, OF THE SOURCES SELECTED, ONLY THE VERY FIRST RECORD CHRONOLOGICALLY WILL WIN. WE MUST DO THIS *AFTER* FILTERING BY SOURCE BUT *BEFORE* FILTERING BY YEAR (BELOW)
@@ -934,12 +934,10 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
   
 observeEvent(input$exclude_rares, {
 
-  #ONLY EXCLUDE IF YES; DON'T AUTO-INCLUDE WHEN UNCHECKED. MAKE THEM DO THAT MANUALLY.
-  if(input$exclude_rares) {
-  newSpp = setdiff(input$infest_spp, rares) #PULL FROM THOSE THAT ARE ALREADY SELECTED AND REMOVE FROM THOSE THE RARE ONES.
+  #ONLY EXCLUDE--DON'T AUTO-INCLUDE WHEN RAISED--MAKE THEM DO THAT MANUALLY.
+  newSpp = setdiff(input$infest_spp, rares$species[rares$n < input$exclude_rares])
   updatePickerInput(session = session, inputId = "infest_spp", selected = newSpp)
-  }
-  
+
 })
   
   ## RESTRICT NUMERIC INPUTS OBSERVERs -----------------------------------------------------

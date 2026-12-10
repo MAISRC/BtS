@@ -25,7 +25,7 @@ MN_GBIF = rgbif::occ_download_import(rgbif::occ_download_get(MN_GBIF_download, o
   dplyr::filter(!is.na(year),
                 !is.na(decimalLatitude), !is.na(decimalLongitude),
                 decimalLongitude >= -97.22904, decimalLongitude <= -89.48923, 
-                decimalLatitude >= 43.49952, decimalLatitude <= 49.38436,)
+                decimalLatitude >= 43.49952, decimalLatitude <= 49.38436)
 
 #SYNC UP THE TAXONOMIC NAMES TO THOSE USED ELSEWHERE IN THE DASHBOARD.
 primary = gbif[gbif$query_role == "primary", ] #PULL AND USE THE PRIMARY NAMES PRIMARILY.
