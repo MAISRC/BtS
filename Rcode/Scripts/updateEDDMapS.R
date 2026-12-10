@@ -93,8 +93,40 @@ saveRDS(em_reports, "inputs/Dynamic/EDDMapS-reports.rds")
 
 lakesDB = readRDS("inputs/Static/allMNlakepolygons.rds") #MATCHING TO POLYGONS
 
-EM_joined = st_join(x = allDat_sf, y = lakesDB, 
-                     join = st_is_within_distance, dist = 50) %>% #JOIN TO WATERBODIES W/ BUFFER OF 50M
+
+##NEW SECTION--SMARTER SPATIAL JOINING
+
+allDat_sf$matchingLake = NA #PRE-ALLOCATE JOINING KEY COLUMN.
+
+exactTest = st_intersects(allDat_sf, lakesDB) #WHAT WBS DO THESE RECORDS EXIST IN?
+exactMatches = which(lengths(exactTest) == 1) #THESE ONES EXIST IN EXACTLY 1
+allDat_sf$matchingLake[exactMatches] = unlist(exactTest[exactMatches]) #RECORD THE MATCHING LAKE
+
+nearEnoughTest = st_is_within_distance(allDat_sf, lakesDB, dist = 50) #NEXT, SEE WHO'S WITHIN THE BUFFER DISTANCE
+nearEnough1Match = setdiff(which(lengths(nearEnoughTest) == 1), exactMatches)
+allDat_sf$matchingLake[nearEnough1Match] = unlist(nearEnoughTest[nearEnough1Match])
+
+twoPlusMatches = setdiff(which(lengths(nearEnoughTest) > 1), c(nearEnough1Match, exactMatches)) #WHO IS NEAR TWO OR MORE INSTEAD?
+
+#COMPARE ONLY THE LAKES WITHIN 50 M OF EACH POINT TO FIGURE OUT IF THERE'S AN UNAMBGIOUS WINNER.
+for(i in twoPlusMatches) {
+  nearbyLakes = nearEnoughTest[[i]] #THIS ACKNOWLEDGES nearEnoughTest IS A LIST WITH SUBLISTS OF LAKE ROW NUMBERS OF MATCHES.
+  dists = st_distance(allDat_sf[i, ], lakesDB[nearbyLakes, ]) #BY USING THOSE HERE TO SUBSET, WE SPEED UP THE TEST. 
+  closestMatch = which(dists == min(dists))
+  
+  if(length(closestMatch) == 1) { #ONLY GIVE CREDIT TO UNAMBIGUOUS WINNERS. 
+    allDat_sf$matchingLake[i] = nearbyLakes[closestMatch]
+  }
+}
+
+allDat_sf2 = allDat_sf %>%  #NOW, FILTER OUT ANY NOT ASSIGNED A MATCHING LAKE RECORD.
+  filter(!is.na(matchingLake))
+
+lakesDB$matchingLake = 1:nrow(lakesDB) #ADD THE KEY COLUMN HERE AS WELL. 
+lakesJoin = lakesDB %>% 
+  st_drop_geometry() #DROP AS NO LONGER NEEDED AND CAN THUS AVOID A SPATIAL JOIN. 
+
+EM_joined = left_join(allDat_sf2, lakesJoin, by = "matchingLake")  %>% #JOIN TO WATERBODIES W/ BUFFER OF 50M
   filter(!is.na(DOW)) %>% #MUST HAVE JOINED (WOULD RECEIVE A DOW)
   st_drop_geometry() %>% #TRANSITION FROM OBSERVATION LOCATION TO WB CENTROID LOCATION FOR MAPPING
   st_as_sf(crs = 26915, coords = c("center_utm", "center_u_1")) %>% 

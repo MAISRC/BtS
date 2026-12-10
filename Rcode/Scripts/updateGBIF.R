@@ -48,8 +48,39 @@ gbif_sf = MN_GBIF %>%
 
 lakesDB = readRDS("inputs/Static/allMNlakepolygons.rds") #MATCHING TO POLYGONS
 
-gbif_joined = sf::st_join(x = gbif_sf, y = lakesDB, 
-                    join = st_is_within_distance, dist = 50) %>% #JOIN TO WATERBODIES W/ BUFFER OF 50M
+gbif_sf$matchingLake = NA #PRE-ALLOCATE JOINING KEY COLUMN.
+
+exactTest = st_intersects(gbif_sf, lakesDB) #WHAT WBS DO THESE RECORDS EXIST IN?
+exactMatches = which(lengths(exactTest) == 1) #THESE ONES EXIST IN EXACTLY 1
+gbif_sf$matchingLake[exactMatches] = unlist(exactTest[exactMatches]) #RECORD THE MATCHING LAKE
+
+nearEnoughTest = st_is_within_distance(gbif_sf, lakesDB, dist = 50) #NEXT, SEE WHO'S WITHIN THE BUFFER DISTANCE
+nearEnough1Match = setdiff(which(lengths(nearEnoughTest) == 1), exactMatches)
+gbif_sf$matchingLake[nearEnough1Match] = unlist(nearEnoughTest[nearEnough1Match])
+
+twoPlusMatches = setdiff(which(lengths(nearEnoughTest) > 1), c(nearEnough1Match, exactMatches)) #WHO IS NEAR TWO OR MORE INSTEAD?
+
+#COMPARE ONLY THE LAKES WITHIN 50 M OF EACH POINT TO FIGURE OUT IF THERE'S AN UNAMBGIOUS WINNER.
+for(i in twoPlusMatches) {
+  nearbyLakes = nearEnoughTest[[i]] #THIS ACKNOWLEDGES nearEnoughTest IS A LIST WITH SUBLISTS OF LAKE ROW NUMBERS OF MATCHES.
+  dists = st_distance(gbif_sf[i, ], lakesDB[nearbyLakes, ]) #BY USING THOSE HERE TO SUBSET, WE SPEED UP THE TEST. 
+  closestMatch = which(dists == min(dists))
+
+  if(length(closestMatch) == 1) { #ONLY GIVE CREDIT TO UNAMBIGUOUS WINNERS. 
+    gbif_sf$matchingLake[i] = nearbyLakes[closestMatch]
+  }
+}
+
+gbif_sf2 = gbif_sf %>%  #NOW, FILTER OUT ANY NOT ASSIGNED A MATCHING LAKE RECORD.
+  filter(!is.na(matchingLake))
+
+lakesDB$matchingLake = 1:nrow(lakesDB) #ADD THE KEY COLUMN HERE AS WELL. 
+lakesJoin = lakesDB %>% 
+  st_drop_geometry() #DROP AS NO LONGER NEEDED AND CAN THUS AVOID A SPATIAL JOIN. 
+
+# gbif_joined = sf::st_join(x = gbif_sf, y = lakesDB, 
+#                     join = st_is_within_distance, dist = 50) %>% #JOIN TO WATERBODIES W/ BUFFER OF 50M
+gbif_joined = left_join(gbif_sf2, lakesJoin, by = "matchingLake") %>% 
   dplyr::filter(!is.na(DOW)) %>% #MUST HAVE JOINED (WOULD RECEIVE A DOW)
   sf::st_drop_geometry() %>% #TRANSITION FROM OBSERVATION LOCATION TO WB CENTROID LOCATION FOR MAPPING
   sf::st_as_sf(crs = 26915, coords = c("center_utm", "center_u_1")) %>% 

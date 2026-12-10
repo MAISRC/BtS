@@ -34,9 +34,38 @@ names(sci2common) = BtSInvasivesList$scientific
 init3$species = unname(sci2common[init3$species])
 
 
-#JOIN TO KNOWN WBS BY PROXIMITY, THEN ELIMINATE OBSERVATION GEOMETRY AND REPLACE W/ WB CENTROID GEOMETRY. 
-init4 = st_join(x = init3, y = lakesDB, 
-                     join = st_is_within_distance, dist = 50) %>% 
+##NEW SECTION--SMARTER SPATIAL JOINING
+init3$matchingLake = NA #PRE-ALLOCATE JOINING KEY COLUMN.
+
+exactTest = st_intersects(init3, lakesDB) #WHAT WBS DO THESE RECORDS EXIST IN?
+exactMatches = which(lengths(exactTest) == 1) #THESE ONES EXIST IN EXACTLY 1
+init3$matchingLake[exactMatches] = unlist(exactTest[exactMatches]) #RECORD THE MATCHING LAKE
+
+nearEnoughTest = st_is_within_distance(init3, lakesDB, dist = 50) #NEXT, SEE WHO'S WITHIN THE BUFFER DISTANCE
+nearEnough1Match = setdiff(which(lengths(nearEnoughTest) == 1), exactMatches)
+init3$matchingLake[nearEnough1Match] = unlist(nearEnoughTest[nearEnough1Match])
+
+twoPlusMatches = setdiff(which(lengths(nearEnoughTest) > 1), c(nearEnough1Match, exactMatches)) #WHO IS NEAR TWO OR MORE INSTEAD?
+
+#COMPARE ONLY THE LAKES WITHIN 50 M OF EACH POINT TO FIGURE OUT IF THERE'S AN UNAMBGIOUS WINNER.
+for(i in twoPlusMatches) {
+  nearbyLakes = nearEnoughTest[[i]] #THIS ACKNOWLEDGES nearEnoughTest IS A LIST WITH SUBLISTS OF LAKE ROW NUMBERS OF MATCHES.
+  dists = st_distance(init3[i, ], lakesDB[nearbyLakes, ]) #BY USING THOSE HERE TO SUBSET, WE SPEED UP THE TEST. 
+  closestMatch = which(dists == min(dists))
+  
+  if(length(closestMatch) == 1) { #ONLY GIVE CREDIT TO UNAMBIGUOUS WINNERS. 
+    init3$matchingLake[i] = nearbyLakes[closestMatch]
+  }
+}
+
+init4 = init3 %>%  #NOW, FILTER OUT ANY NOT ASSIGNED A MATCHING LAKE RECORD.
+  filter(!is.na(matchingLake))
+
+lakesDB$matchingLake = 1:nrow(lakesDB) #ADD THE KEY COLUMN HERE AS WELL. 
+lakesJoin = lakesDB %>% 
+  st_drop_geometry() #DROP AS NO LONGER NEEDED AND CAN THUS AVOID A SPATIAL JOIN. 
+
+init5 = left_join(init4, lakesJoin, by = "matchingLake") %>% 
   filter(!is.na(DOW)) %>%  #MAKE SURE IT JOINS TO SOMETHING.
   st_drop_geometry() %>% 
   st_as_sf(crs = 26915, coords = c("center_utm", "center_u_1")) %>% 
@@ -44,12 +73,12 @@ init4 = st_join(x = init3, y = lakesDB,
   arrange(DOW, species, year)
 
 #NOW, FILTER BY STATUSES
-init4$status[is.na(init4$status)] = "unknown" #FOR CONSISTENCY
-init4$status[init4$status == ""] = "unknown" #FOR CONSISTENCY
-init4$status[init4$status == "locally established"] = "established"
+init5$status[is.na(init5$status)] = "unknown" #FOR CONSISTENCY
+init5$status[init5$status == ""] = "unknown" #FOR CONSISTENCY
+init5$status[init5$status == "locally established"] = "established"
 
 #AS WITH OTHER SOURCES, WE KEEP THE LAST NEGATIVE RECORD PLUS ALL POSITIVE YEARLY RECORDS AND THEN FILTER TO THE FIRST OF THESE DOWNSTREAM
-init5 = init4 %>%
+init6 = init5 %>%
   filter(status != "stocked", !is.na(year)) %>%
   mutate(new_status = case_when(
     status %in% c("collected", "established", "unknown") ~ "positive", #CHANGE--IAN @ NAS SAID TO TREAT UNKNOWNS AS POSITIVES, AS THAT STATUS HAS NOT BEEN CONSISTENTLY USED REALLY EVER.
@@ -70,8 +99,8 @@ init5 = init4 %>%
   distinct(DOW, species, year, yearly_status, .keep_all = TRUE) %>% 
   select(-c(status, new_status))
 
-init5$source = "Nonindigenous Aquatic Species (NAS) Database"
-init5$connected = FALSE
-init5$species = tolower(init5$species)
+init6$source = "Nonindigenous Aquatic Species (NAS) Database"
+init6$connected = FALSE
+init6$species = tolower(init6$species)
 
-saveRDS(init5, file = "inputs/Dynamic/NAS-current.rds")
+saveRDS(init6, file = "inputs/Dynamic/NAS-current.rds")
