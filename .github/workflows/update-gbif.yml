@@ -8,7 +8,7 @@ on:
   # Also allow manual runs from GitHub's Actions tab.
   workflow_dispatch:
 
-# Allow the workflow to commit the updated CSV.
+# Allow the workflow to commit the updated RDS.
 permissions:
   contents: write
 
@@ -16,6 +16,7 @@ permissions:
 concurrency:
   group: update-occurrence-data
   cancel-in-progress: false
+  queue: max
 
 jobs:
   update-occurrence-data:
@@ -36,7 +37,8 @@ jobs:
       - name: Install Linux spatial dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libudunits2-dev libgdal-dev libgeos-dev libproj-dev
+          sudo apt-get install -y libudunits2-dev libgdal-dev libgeos-dev libproj-dev \
+          libcurl4-openssl-dev libssl-dev libxml2-dev
 
       - name: Install R packages
         shell: Rscript {0}
@@ -49,6 +51,10 @@ jobs:
           library(dplyr)
           dir.create("inputs/Dynamic", recursive = TRUE, showWarnings = FALSE)
           source("Rcode/Scripts/updateGBIF.R")
+        env:
+          GBIF_USER: ${{ secrets.GBIF_USER }}
+          GBIF_PWD: ${{ secrets.GBIF_PWD }}
+          GBIF_EMAIL: ${{ secrets.GBIF_EMAIL }}
 
       - name: Commit updated RDS
         shell: bash

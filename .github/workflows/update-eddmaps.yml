@@ -16,6 +16,7 @@ permissions:
 concurrency:
   group: update-occurrence-data
   cancel-in-progress: false
+  queue: max
 
 jobs:
   update-occurrence-data:

@@ -47,7 +47,4 @@ rsconnect/
 
 desktop.ini
 
-.gitignore
-.rscignore
-
 upstream/*.zip

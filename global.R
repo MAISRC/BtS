@@ -367,7 +367,7 @@ names(taxa2pick)[names(taxa2pick) %in% speciesExcludedOnStart] =
 excludeRaresStart = TRUE
 excludeConnectionsStart = TRUE
 startingAcreFilter = 10
-startingYear = 1883
+startingYear = min(IWL_allSources$year, na.rm=T)
 startingKnown = 50
 startingHabitability = 50
 startingCounties = sort(unique(IWL_allSources$COUNTY))
