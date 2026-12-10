@@ -125,7 +125,6 @@ EM_joined = st_join(x = allDat_sf, y = lakesDB,
 #FILL IN OTHER COLUMNS THE COMBINED OBJECT WILL NEED. 
 EM_joined$source = "EDDMapS Database"
 EM_joined$connected = FALSE
-EM_joined$traj = "positive"
 EM_joined$species = tolower(EM_joined$species)
 
 t2 = Sys.time()

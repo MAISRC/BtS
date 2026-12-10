@@ -1,6 +1,7 @@
 # History files
 .Rhistory
 .Rapp.history
+.Renviron
 
 # Session Data files
 .RData
@@ -45,3 +46,8 @@ tokens/.secrets
 rsconnect/
 
 desktop.ini
+
+.gitignore
+.rscignore
+
+upstream/*.zip

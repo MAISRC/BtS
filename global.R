@@ -289,6 +289,21 @@ EM_current = readRDS(EM_file) %>%
 unlink(EM_file)
 IWL_allSources = bind_rows(IWL_allSources, EM_current)
 
+## CLEANED GBIF DATABASE -------------------------------------------
+GBIF_file = tempfile(fileext = ".rds")
+
+download.file(
+  "https://raw.githubusercontent.com/MAISRC/BtS/main/inputs/Dynamic/GBIF-current.rds",
+  destfile = GBIF_file,
+  mode = "wb"
+)
+
+GBIF_current = readRDS(GBIF_file) %>% 
+  filter(.by = c(DOW, species), #***FOR NOW, TEMPORARILY, MUST APPLY THE FILTERING THAT USED TO BE DONE UPSTREAM. WILL HAPPEN ON THE FLY INSTEAD ONCE EXTIPATION TRACKING IS ACTIVATED.
+         year == min(year))
+
+unlink(GBIF_file)
+IWL_allSources = bind_rows(IWL_allSources, GBIF_current)
 
 # LOAD EFFORT MEASURES DATA SETS ------------------------------------------
 

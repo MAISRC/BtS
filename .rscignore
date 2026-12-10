@@ -3,6 +3,7 @@
 .gitignore
 .Rhistory
 .Rproj.user
+.Renviron
 BeatingTheSpread
 path
 upstream
