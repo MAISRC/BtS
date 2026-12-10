@@ -375,7 +375,12 @@ tags$fieldset(
            suppressNativeSelectAccessibility("infest_ctys"),
            
            pickerInput("infest_source", 
-                       label = "Source database(s)",
+                       label = div("Source database(s)",
+                                   make_tooltip(tooltipText = tagList(
+                                  tags$span("Each source BtS pulls from has a different data structure and requires different data-cleaning assumptions. To see how we're filtering the records coming from EDDMapS, NAS, and GBIF, consult the "),
+                                  tags$a(href = "https://github.com/MAISRC/BtS/tree/main/Rcode/Scripts", target = "_blank", class = "explainer-links", "update files in this directory"),
+                                  tags$span(". Perhaps the biggest assumption we make is that, for those three data sources, a record must fall within 50m of a waterbody's state-assigned spatial polygon to be assigned to that polygon (if there are several polygons within 50m, the closest one wins). 50m is smaller than the margin of GPS measurement error in some cases, but it also seems to prevent over-joining in many instances.")
+                                   ))),
                        choices = sort(unique(IWL_allSources$source)), 
                        selected = unique(IWL_allSources$source), 
                        multiple = TRUE, 
