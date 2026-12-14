@@ -67,6 +67,7 @@ lakesJoin = lakesDB %>%
 
 init5 = left_join(init4, lakesJoin, by = "matchingLake") %>% 
   filter(!is.na(DOW)) %>%  #MAKE SURE IT JOINS TO SOMETHING.
+  dplyr::select(-matchingLake) %>% 
   st_drop_geometry() %>% 
   st_as_sf(crs = 26915, coords = c("center_utm", "center_u_1")) %>% 
   st_transform(crs = 4326) %>% 

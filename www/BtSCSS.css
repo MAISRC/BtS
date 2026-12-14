@@ -370,6 +370,7 @@ a.leaflet-control-zoom-out, a.leaflet-control-zoom-in {
 /* ### BESPOKE STYLE FOR SPECIFIC ELEMENTS   ### */
 #saturation_percentage {
   font-size: 500%;
+  font-weight: bold;
   color: #900021;
 }
 

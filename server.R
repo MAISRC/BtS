@@ -10,6 +10,7 @@ shinyServer(function(input, output, session) {
   known_debounced = debounce(reactive({input$known_selector}), 350)
   extirp_debounced = debounce(reactive({input$extirp_selector}), 350)
   acres_debounced = debounce(reactive({input$exclude_small_wbs}), 350)
+  recency_debounced = debounce(reactive({input$exclude_not_recent}), 350)
   map4download = reactiveVal(FALSE) #A COPY OF THE RENDERED MAP
   chgovertime_download = reactiveVal(FALSE) #A COPY OF THE RENDERED CHANGE OVER TIME GRAPH.
   effortovertime_download = reactiveVal(FALSE) #A COPY OF THE RENDERED CHANGE OVER TIME GRAPH.
@@ -35,7 +36,6 @@ shinyServer(function(input, output, session) {
     IWF_summs = IWL_start %>% 
       st_drop_geometry() %>% 
       filter(year == min(year), .by = c(lat, lng, species)) %>% #TO ACCOUNT FOR THE POSSIBILITY THAT TWO DIFFERENT SOURCES HAVE THE SAME TAXON BUT FOR DIFF YEARS, COLLAPSE TO THE EARLIER ONE ACCORDING TO ALL SOURCES AVAILABLE. 
-      filter(year >= startingYear) %>% #AS ELSEWHERE, WE FILTER BY YEAR ONLY AFTER HANDLING THE COLLISIONS.
       mutate(spp_year = paste0(stringr::str_to_sentence(species), " (", year, ") ")) %>% 
       summarize(all_species_years = paste0(spp_year, collapse = ", "),
                 name_DOW = paste0(first(LAKE_NAME), " (", first(DOW), ")"),
@@ -44,7 +44,7 @@ shinyServer(function(input, output, session) {
     
     IWF_summs$labels = lapply(seq_len(nrow(IWF_summs)), function(x) {
       paste0("<strong>Waterbody (DOW #):</strong> ", IWF_summs$name_DOW[x], "<br>",
-             "<strong>Invader(s) (confirmed years):</strong> ", IWF_summs$all_species_years[x])
+             "<strong>Invader(s) (first reported observation, given selections):</strong> ", IWF_summs$all_species_years[x])
     })
 
     bbox = unname(st_bbox(MN))
@@ -92,7 +92,6 @@ shinyServer(function(input, output, session) {
       dplyr::select(DOW, species, year) %>% 
       dplyr::filter(!is.na(year)) %>% 
       dplyr::summarize(year = min(year), .by = c(DOW, species)) %>% 
-      dplyr::filter(year >= startingYear) %>%
       dplyr::summarize(n = n(), .by = c(species, year))
     
     #ADD IN A VISUAL TRACE FOR ALL TAXA COMBINED.
@@ -110,7 +109,7 @@ shinyServer(function(input, output, session) {
     
     currDFAll = left_join(currDFAll, currDF, by = c("year", "species"))
     currDFAll$n[is.na(currDFAll$n)] = 0
-    
+
    g = make_infest_graph(currDFAll, spp_pal_all)
    
    chgovertime_download(g)
@@ -128,15 +127,10 @@ shinyServer(function(input, output, session) {
       select(-LAKE_NAME, -connected, -COUNTY, -source) %>% #NO NEED FOR THESE COLUMNS THAT HAVE ALREADY BEEN FILTERED BY, PLUS LAKE_NAME WHICH IS IRRELEVANT
       filter(year == min(year), .by = c(DOW, species)) %>% #ELIMINATE DOWN TO 1 DEFINITIVE RECORD PER LAKE + SPECIES.
       distinct(year, DOW, species, .keep_all = TRUE)
-    
-    #THERE'S AN EDGE CASE THAT COULD ARISE THAT EMPTIES THE RESULTING OUTPUTS IF ALL THE NEW INFESTATIONS IN A PERIOD WOULD BE 0, SO WE FILL EMPTY YEARS WITH 0S. THIS IS THE START OF THAT
-    yearRange = c(startingYear, max(IWL_allSources$year, na.rm = TRUE))
+
+    yearRange = range(IWL_allSources$year, na.rm = TRUE)
     allYears = data.frame(
-      year = seq(
-        from = min(c(yearRange[1], currDF_graph$year), na.rm = TRUE),
-        to = yearRange[2],
-        by = 1
-      )
+      year = seq(from = yearRange[1], to = yearRange[2], by = 1)
     )
     
     #CALC TOTAL NUMBER OF WATERBODIES IN REGION UNDER CONSIDERATION
@@ -171,7 +165,8 @@ shinyServer(function(input, output, session) {
     )
     
     cumInf_per_year = cumInf_per_year %>% 
-      filter(year >= startingYear) #FILTER TO RESTRICT DISPLAY OF DATA (THO CALCS STILL ACKNOWLEDGE EARLIER INVASIONS)
+      filter(
+             year >= 2026 - startingRecency) #FILTER TO RESTRICT DISPLAY OF DATA (THO CALCS STILL ACKNOWLEDGE EARLIER INVASIONS)
     
    p = plot_ly(
       data = cumInf_per_year,
@@ -540,7 +535,7 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
 ## UPDATE CURR DF OBSERVER -----------------------------------------------------
   
   observeEvent(
-    list(input$infest_years, 
+    list(
                     input$infest_spp, 
                     input$exclude_conns, 
                     input$infest_ctys, 
@@ -548,6 +543,7 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
                     input$wb_types,
                     input$exclude_noaccess, 
                     input$exclude_rares,
+                    recency_debounced(),
                     acres_debounced()
                     ), {
                       
@@ -575,9 +571,11 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
              wb_class %in% input$wb_types,
              if(input$exclude_noaccess == TRUE) { DOW %in% pub_accesses } else { TRUE },
              species %in% rares$species[rares$n >= input$exclude_rares], 
-             LAKE_SIZE >= acres_debounced()
+             LAKE_SIZE >= input$exclude_small_wbs
              ) %>% 
-      filter(year == min(year), .by = c(DOW, species)) %>% #MUCH AS IN GLOBAL.R, THIS COMMAND WILL RESOLVE THE COLLISIONS SUCH THAT, OF THE SOURCES SELECTED, ONLY THE VERY FIRST RECORD CHRONOLOGICALLY WILL WIN. WE MUST DO THIS *AFTER* FILTERING BY SOURCE BUT *BEFORE* FILTERING BY YEAR (BELOW)
+      filter(
+        any(year > input$exclude_not_recent), #SO LONG AS THEIR HAS BEEN A MORE RECENT DOCUMENTATION, KEEP IT. 
+        year == min(year), .by = c(DOW, species)) %>% #MUCH AS IN GLOBAL.R, THIS COMMAND WILL RESOLVE THE COLLISIONS SUCH THAT, OF THE SOURCES SELECTED, ONLY THE VERY FIRST RECORD CHRONOLOGICALLY WILL WIN. WE MUST DO THIS *AFTER* FILTERING BY SOURCE BUT *BEFORE* FILTERING BY YEAR (BELOW)
       distinct(year, DOW, species, .keep_all = TRUE)
     
     if(nrow(tmp) == 0) {
@@ -591,10 +589,7 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
     curr_sat_sf(tmp) #FOR THE SATURATION CALC, WHERE FILTERED TO A SELECTED TIME FRAME IS ACTUALLY MISLEADING.
     
     #FOR SOME THINGS, WE APPLY THE YEAR FILTER.
-    tmp2 = tmp %>% 
-      dplyr::filter(
-    year >= input$infest_years[1], 
-    year <= input$infest_years[2])
+    tmp2 = tmp
   
     if(nrow(tmp2) == 0) {
       output$overfiltering_warning = renderUI({
@@ -616,11 +611,11 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
     list(
          curr_sat_sf(), #<--THIS CHANGES WHENEVER THE OTHER SELECTORS CHANGE, SO IT CAN STAND IN FOR THEM ALL.
          input$infest_spp, #IF YOU SELECT A SPECIES WITH NO RECORDS IN THE SELECTED AREA, THIS DOESN'T CHANGE THE ABOVE FILE BUT OUGHT TO CHANGE THE SATURATION DENOMINATOR.
-         input$infest_years, #THIS ONE IS NEEDED TO CHANGE THE X-AXIS SCALE ON THE GRAPH.
          input$infest_ctys, #ALSO CHANGES THE DENOMINATOR (IF A COUNTY HAS NO RECORDS IN THE SELECTED TIME FRAME),
          input$wb_types, #THIS WOULD ALSO CHANGE THE DENOMINATOR I THINK?
          acres_debounced(), #I THINK THIS ONE WOULD ALSO REDUCE THE DENOMINATOR.
          input$exclude_noaccess, #ALSO CAN CHANGE THE DENOMINATOR BY CREATING A LOT MORE COUNTIES THAT MIGHT BE 0S. 
+         recency_debounced(), #THIS MIGHT BE UNNECESSARY AS I THINK IT ONLY AFFECTS THE NUMERATOR...
          habitability_debounced(),
          known_debounced(),
          extirp_debounced(),
@@ -628,20 +623,16 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
     ), 
     priority = -1, { #WE WANT THIS TO RUN ALWAYS *AFTER* THE UPDATE CURR DF OBSERVER RUNS.
 
-      currDF = curr_sat_sf() %>% 
-        filter(year <= input$infest_years[2]) #SO ALL MATH INCLUDING THE CURRENT NUMBER IGNORES THINGS PAST THE SELECTED END DATE.
+      currDF = curr_sat_sf()
       
       currDF_graph = currDF %>% 
         st_drop_geometry() %>% #NO NEED FOR GEOM
         select(-LAKE_NAME, -connected, -COUNTY, -source) #NO NEED FOR THESE COLUMNS THAT HAVE ALREADY BEEN FILTERED BY, PLUS LAKE_NAME WHICH IS IRRELEVANT
-      
-      yearRange = input$infest_years
+
+      yearRange = c(min(currDF_graph$year, na.rm=T),
+                    max(IWL_allSources$year, na.rm=T))
       allYears = data.frame(
-        year = seq(
-          from = min(c(yearRange[1], currDF_graph$year), na.rm = TRUE),
-          to = yearRange[2],
-          by = 1
-        )
+        year = seq(from = yearRange[1], to = yearRange[2], by = 1)
       )
       
     #CALC TOTAL NUMBER OF WATERBODIES IN REGION UNDER CONSIDERATION
@@ -702,8 +693,7 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
         )
     
     #JUST DON'T PLOT THE DATA FROM OUTSIDE THE YEAR RANGE SELECTED, BUT HAVE IT REMAIN INTEGRATED INTO THE MATH
-    cumInf_per_year = cumInf_per_year %>% 
-      filter(year >= input$infest_years[1])
+    cumInf_per_year = cumInf_per_year
   
     plotlyProxy("saturation_overtime", session) %>% 
       plotlyProxyInvoke(
@@ -806,8 +796,7 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
         )
         
         #JUST DON'T PLOT THE DATA FROM OUTSIDE THE YEAR RANGE SELECTED, BUT HAVE IT REMAIN INTEGRATED INTO THE MATH
-        cumArea_per_year = cumArea_per_year %>% 
-          filter(year >= input$infest_years[1])
+        cumArea_per_year = cumArea_per_year
       
       plotlyProxy("saturation_overtime", session) %>% 
         plotlyProxyInvoke(
@@ -981,6 +970,48 @@ observeEvent(input$exclude_rares, {
     
     if(input$extirp_selector < 0) {
       updateNumericInput(session, "extirp_selector", value = 0)
+    }
+    
+  })
+  
+  observeEvent(input$exclude_not_recent, priority = 2, {
+    
+    req(isTruthy(input$exclude_not_recent))
+    
+    if(input$exclude_not_recent > endingRecency) {
+      updateNumericInput(session, "exclude_not_recent", value = endingRecency)
+    }
+    
+    if(input$exclude_not_recent < startingRecency) {
+      updateNumericInput(session, "exclude_not_recent", value = startingRecency)
+    }
+    
+  })
+  
+  observeEvent(input$exclude_rares, priority = 2, {
+    
+    req(isTruthy(input$exclude_rares))
+    
+    if(input$exclude_rares > max(rares$n, na.rm=T)) {
+      updateNumericInput(session, "exclude_rares", value = max(rares$n, na.rm=T))
+    }
+    
+    if(input$exclude_rares < 1) {
+      updateNumericInput(session, "exclude_rares", value = 1)
+    }
+    
+  })
+  
+  observeEvent(input$exclude_small_wbs, priority = 2, {
+    
+    req(isTruthy(input$exclude_small_wbs))
+    
+    if(input$exclude_small_wbs > ceiling(max(IWL_allSources$LAKE_SIZE, na.rm = T))) {
+      updateNumericInput(session, "exclude_small_wbs", value = ceiling(max(IWL_allSources$LAKE_SIZE, na.rm = T)))
+    }
+    
+    if(input$exclude_small_wbs < 1) {
+      updateNumericInput(session, "exclude_small_wbs", value = 1)
     }
     
   })

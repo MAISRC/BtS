@@ -36,15 +36,15 @@ make_infest_graph = function(currDF, pal2use) { #CURRDF HERE IS ALREADY SUMMARIZ
     "Taxon: ", currDF$species, "<br>",
     "# new infestations: ", currDF$n
   )
-  # 
-  # currDF = currDF %>% 
-  #   left_join(first_reports, by = "year") %>% 
-  #   mutate(n_per_reporting_effort = n / reports) 
+  
+  currDF = currDF %>% 
+    mutate(.by = species,
+           shapes = sample(c("circle", "square", "cross", "hexagon", "diamond", "star-triangle-up"), 
+                         size = 1))
 
   plot_ly(
     data = currDF,
     y = ~n, 
-    # y = ~n_per_reporting_effort,
     x = ~year,
     color = ~species,
     colors = pal2use,
@@ -52,7 +52,9 @@ make_infest_graph = function(currDF, pal2use) { #CURRDF HERE IS ALREADY SUMMARIZ
     type = "scatter",
     mode = "lines+markers",
     hoverinfo = "text",
-    text = ~tooltip_text
+    text = ~tooltip_text,
+    symbol = I(currDF$shapes),
+    marker = list(size = 10)
   ) %>%
     layout(paper_bgcolor = 'white', 
            plot_bgcolor = 'white',
@@ -219,11 +221,10 @@ IWL = infestedWaters %>%
   dplyr::select(DOW, species, connected, year = confirmed_year_inc) %>% 
   dplyr::filter(!is.na(DOW)) %>% #ELIMINATES NON-LAKES.
   dplyr::distinct(DOW, species, connected, year, .keep_all = TRUE) %>%  #ELIMINATE DUPLICATED RECORDS THAT REFLECT SEPARATE SUBBASINS GETTING INFESTED.
-  dplyr::group_by(DOW, species, connected) %>% #IF THERE ARE MULTIPLE CONFIRMATIONS (MAYBE DUE TO THINGS LIKE SEPARATE YEARS FOR VELIGERS AND ADULTS), COLLAPSE TO THE FIRST OF THESE.
-  dplyr::summarize(year = min(year), .groups = "drop") %>% 
-  dplyr::mutate(nRecs = n(), .by = c(DOW, species)) %>% #THEN, IF YOU HAVE AN INDEPENDENT CONFIRMATION OF A LAKE PREVIOUSLY LISTED DUE TO CONNECTIONS, KEEP ONLY THE CONFIRMATION VERSION.
-  dplyr::filter(nRecs == 1 | (nRecs == 2 & connected == FALSE)) %>% 
-  dplyr::select(-nRecs)
+  dplyr::filter( #THIS CODE SAYS KEEP ONLY THE CONFIRMED YEARS FOR LAKES AND SPECIES WITH LISTING BOTH DUE TO CONNECTIONS AND NOT DUE TO CONNECTIONS. 
+    !connected | !any(!connected), 
+    .by = c(DOW, species)
+  )
 
 #MATCH THE DNR'S VHS ABBREVIATION TO THE COMMON NAME USED BY THE SPECIES LIST AND NAS.
 IWL$species[IWL$species == "VHS"] = "viral hemorrhagic septicemia virus"
@@ -245,8 +246,6 @@ IWL_sf$species = tolower(IWL_sf$species)
 piCharterSupp_sf = readRDS("inputs/Dynamic/PI_Charter-current.rds") %>% 
   filter_out(.by = c(DOW, species),
              yearly_status == "negative") %>% 
-  filter(.by = c(DOW, species), #***FOR NOW, TEMPORARILY, MUST APPLY THE FILTERING THAT USED TO BE DONE UPSTREAM. WILL HAPPEN ON THE FLY INSTEAD ONCE EXTIPATION TRACKING IS ACTIVATED.
-         year == min(year[yearly_status == "positive"])) %>% 
   select(-yearly_status, -last_neg_year)
 
 IWL_allSources = bind_rows(IWL_sf, piCharterSupp_sf)
@@ -263,8 +262,6 @@ download.file(
 NAS_current = readRDS(NAS_file) %>% 
   filter_out(.by = c(DOW, species, geometry), #ALSO NEEDS THE GEOM HERE.
              yearly_status == "negative") %>% 
-  filter(.by = c(DOW, species), #***FOR NOW, TEMPORARILY, MUST APPLY THE FILTERING THAT USED TO BE DONE UPSTREAM. WILL HAPPEN ON THE FLY INSTEAD ONCE EXTIPATION TRACKING IS ACTIVATED.
-         year == min(year[yearly_status == "positive"])) %>% 
   select(-yearly_status, -last_neg_year)
 
 unlink(NAS_file)
@@ -282,8 +279,6 @@ download.file(
 EM_current = readRDS(EM_file) %>% 
   filter_out(.by = c(DOW, species, geometry), #ALSO NEEDS THE GEOM HERE.
              yearly_status == "negative") %>% 
-  filter(.by = c(DOW, species), #***FOR NOW, TEMPORARILY, MUST APPLY THE FILTERING THAT USED TO BE DONE UPSTREAM. WILL HAPPEN ON THE FLY INSTEAD ONCE EXTIPATION TRACKING IS ACTIVATED.
-         year == min(year[yearly_status == "positive"])) %>% 
   select(-yearly_status, -last_neg_year)
 
 unlink(EM_file)
@@ -298,9 +293,7 @@ download.file(
   mode = "wb"
 )
 
-GBIF_current = readRDS(GBIF_file) %>% 
-  filter(.by = c(DOW, species), #***FOR NOW, TEMPORARILY, MUST APPLY THE FILTERING THAT USED TO BE DONE UPSTREAM. WILL HAPPEN ON THE FLY INSTEAD ONCE EXTIPATION TRACKING IS ACTIVATED.
-         year == min(year))
+GBIF_current = readRDS(GBIF_file) 
 
 unlink(GBIF_file)
 IWL_allSources = bind_rows(IWL_allSources, GBIF_current)
@@ -337,17 +330,17 @@ rares = IWL_allSources %>%
   arrange(desc(n))
 
 #COLOR PALETTES FOR THE NEW INFESTATIONS OVER TIME GRAPH
-spp_pal_all = viridis(
+spp_pal_all = sample(viridis(
   n = length(unique(IWL_allSources$species)) + 1,
   option = "viridis"
-)
+))
 
 names(spp_pal_all) = c(unique(IWL_allSources$species), "All")
 
-spp_pal_one = viridis(
+spp_pal_one = sample(viridis(
   n = length(unique(IWL_allSources$species)),
   option = "viridis"
-)
+))
 
 names(spp_pal_one) = unique(IWL_allSources$species)
 
@@ -360,12 +353,31 @@ speciesExcludedOnStart = c("Narrow-leaved or hybrid cattail", "Nonnative common 
 names(taxa2pick)[names(taxa2pick) %in% speciesExcludedOnStart] =
   paste0("*", names(taxa2pick)[names(taxa2pick) %in% speciesExcludedOnStart])
 
+
+## EXTIRPATIONS FROM DNR ---------------------------------------------------
+
+#DNR DOES HAVE A SMALL NUMBER OF INFESTATIONS THEY'VE DOCUMENTED THAT WE CAN USE TO RESET A FEW:
+extirps = data.frame(
+  DOW = c("02001400", "77015000", "27001400", "27009500"),
+  species = c("flowering rush", "eurasian or hybrid watermilfoil", "brazilian waterweed", "eurasian or hybrid watermilfoil"),
+  year = c(1968, 1994, 2007, 1998)
+)
+
+for(r in 1:nrow(extirps)) {
+  IWL_allSources = IWL_allSources %>% 
+    filter_out(DOW == extirps$DOW[r] & 
+                 species == extirps$species[r] &
+                 year <= extirps$year[r])
+}
+
+
 ## STARTING DF -------------------------------------------------------------
 #EFFECTS OPINIONATED STARTING CONDITIONS SET BY ME
 excludeRaresStart = 10
 excludeConnectionsStart = TRUE
 startingAcreFilter = 10
-startingYear = min(IWL_allSources$year, na.rm=T)
+startingRecency = min(IWL_allSources$year, na.rm=T) - 1
+endingRecency = max(IWL_allSources$year, na.rm=T) - 1
 startingKnown = 50
 startingHabitability = 50
 startingCounties = sort(unique(IWL_allSources$COUNTY))
@@ -378,59 +390,6 @@ startingDF = IWL_allSources %>%
     if(excludeConnectionsStart) { !connected } else { TRUE },
     LAKE_SIZE >= startingAcreFilter,
     wb_class %in% startingWBTypes,
-    !species %in% speciesExcludedOnStart
+    !species %in% speciesExcludedOnStart,
+    year > startingRecency
 )
-
-
-# EXPERIMENTAL ------------------------------------------------------------
-# 
-# first_reports = IWL_allSources %>% 
-#   st_drop_geometry() %>% 
-#   distinct(DOW, species, year, .keep_all = T) %>% 
-#   group_by(year) %>% 
-#   summarize(reports = n()) %>% 
-#   arrange(year) 
-
-#CODEX COOKED THIS UP...WORKING TO UNDERSTAND ITS LOGIC...
-#FIRST OFF, WHICH LAKES BECOME INFESTED WITH ANYTHING AT ANY POINT? FOR THOSE, IN WHICH YEAR AT THE EARLIEST? THIS IS WHEN THEY WILL START BEING "POTENTIAL NEARBY INFESTED LAKES" AND NO LONGER BE "SUSCEPTIBLE LAKES."
-
-# firstInfested = startingDF %>%
-#   st_drop_geometry() %>%
-#   filter(!is.na(DOW), !is.na(year)) %>%
-#   summarise(first_year = min(year), .by = DOW)
-# 
-# #THIS IS ALL LAKES THAT WILL AT SOME POINT TURN INFESTED AND THUS BE "NEARBY INFESTED LAKES" WITH THE YEAR IN WHICH THIS HAPPENS. 
-# sources = lakesDBsimple %>%
-#   select(DOW) %>%
-#   inner_join(firstInfested, by = "DOW")
-# 
-# #MEANWHILE, THIS IS ALL POTENTIALLY SUSCEPTIBLE LAKES, INCLUDING LAKES THAT WILL EVENTUALLY GET INFESTED. WHEN THAT INFESTATION HAPPENS COMES IN AS FIRST_YEAR HERE SO WE KNOW WHEN THAT TRANSITION HAPPENS.
-# destinations = lakesDBsimple %>%
-#   filter(wb_class %in% startingWBTypes,
-#          LAKE_SIZE >= startingAcreFilter) %>%
-#   left_join(firstInfested, by = "DOW")
-# 
-# #WE CHECK A SINGLE TIME WHICH DESTINATIONS ARE WITHIN REACH OF AT LEAST ONE SOURCE TO MAKE SURE WE PAY THE COSTLY PRICE OF THIS SPATIAL SEARCH JUST ONCE. FROM THAT, WE CAN THEN DETERMINE HOW MANY--WE REALLY ONLY JUST CARE IF THERE'S MORE THAN 1 HERE. 
-# nearbySources = st_is_within_distance(
-#   destinations, sources,
-#   dist = units::set_units(10, km)
-# )
-# 
-# #THEN, WE GO THRU THAT OUTPUT AND, IF THERE ARE ANY SOURCES FOR A GIVEN LAKE, WE FIGURE OUT WHEN AT LEAST ONE OF THOSE SOURCES WOULD BE A "NEARBY INFESTED NEIGHBOR" AND WRITE THAT TIME POINT DOWN.
-# firstNearbyInfested = vapply(nearbySources, function(i) {
-#   if (length(i)) min(sources$first_year[i]) else Inf
-# }, numeric(1))
-# 
-# #PREALLOCATE YEARS COL
-# years = seq.int(startingYear, max(firstInfested$first_year))
-# 
-# #FINALLY, COMPILE THE DATA BY YEAR...
-# pressurePerYear = tibble(
-#   year = years,
-#   susLakes = vapply(years, function(y) { #FOR EACH YEAR...
-#     stillSusceptible = is.na(destinations$first_year) | #DETERMINE IF EACH "RECIPRIENT LAKE" EITHER WILL NEVER BECOME INFESTED WITHIN THE SCOPE OF THE CURRENT DATA OR ELSE ISN'T INFESTED YET.
-#       destinations$first_year >= y
-#     #IT'S WORTH FLAGGING HERE THAT THE SIGNS OF THESE TESTS ALLOW LAKES TO STILL BE "SUSCEPTIBLE" IN THE YEAR IN WHICH THEY BECOME INFESTED AND ONLY TRANSITION TO "NEARBY SOURCES" IN THE FOLLOWING YEAR. 
-#     sum(stillSusceptible & firstNearbyInfested < y) #THEN, DETERMINE THE AMOUNT OF THOSE WHO HAVE INFESTED NEIGHBORS. 
-#   }, integer(1))
-# )

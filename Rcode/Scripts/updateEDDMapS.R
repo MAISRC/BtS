@@ -128,6 +128,7 @@ lakesJoin = lakesDB %>%
 
 EM_joined = left_join(allDat_sf2, lakesJoin, by = "matchingLake")  %>% #JOIN TO WATERBODIES W/ BUFFER OF 50M
   filter(!is.na(DOW)) %>% #MUST HAVE JOINED (WOULD RECEIVE A DOW)
+  dplyr::select(-matchingLake) %>% 
   st_drop_geometry() %>% #TRANSITION FROM OBSERVATION LOCATION TO WB CENTROID LOCATION FOR MAPPING
   st_as_sf(crs = 26915, coords = c("center_utm", "center_u_1")) %>% 
   st_transform(crs = 4326) %>% 

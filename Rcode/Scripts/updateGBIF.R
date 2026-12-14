@@ -82,6 +82,7 @@ lakesJoin = lakesDB %>%
 #                     join = st_is_within_distance, dist = 50) %>% #JOIN TO WATERBODIES W/ BUFFER OF 50M
 gbif_joined = left_join(gbif_sf2, lakesJoin, by = "matchingLake") %>% 
   dplyr::filter(!is.na(DOW)) %>% #MUST HAVE JOINED (WOULD RECEIVE A DOW)
+  dplyr::select(-matchingLake) %>% 
   sf::st_drop_geometry() %>% #TRANSITION FROM OBSERVATION LOCATION TO WB CENTROID LOCATION FOR MAPPING
   sf::st_as_sf(crs = 26915, coords = c("center_utm", "center_u_1")) %>% 
   sf::st_transform(crs = 4326) %>% 
