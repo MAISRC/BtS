@@ -43,7 +43,7 @@ jobs:
       - name: Install R packages
         shell: Rscript {0}
         run: |
-          install.packages(c("jsonlite", "dplyr", "sf", "future", "furrr"))
+          install.packages(c("jsonlite", "dplyr", "sf", "future", "furrr", "lubridate"))
 
       - name: Run LakeFinder download script
         shell: Rscript {0}

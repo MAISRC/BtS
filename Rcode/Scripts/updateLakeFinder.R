@@ -3,6 +3,7 @@ library(future)
 library(furrr)
 library(jsonlite)
 library(sf)
+library(lubridate)
 
 #COURTESY OF CODEX
 lakefinderNames = c(
