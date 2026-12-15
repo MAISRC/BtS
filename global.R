@@ -121,7 +121,7 @@ make_saturation_caption = function(byArea = FALSE) {
           tags$li(tags$strong("\\(T\\): "), "Total number of invaders that meet your selections."),
           tags$li(tags$strong("\\(p_d\\): "), "Fraction of true infestations that have been successfully documented (your percentage divided by 100)."),
           tags$li(tags$strong("\\(p_e\\): "), "Fraction of past documented infestations assumed to be gone/extirpated (your percentage divided by 100)."),
-          tags$li(tags$strong("\\(p_h\\): "), "Fraction of lakes/lake area actually inhabitable (your percentage divided by 100).")
+          tags$li(tags$strong("\\(p_h\\): "), "Fraction of lakes/area actually inhabitable (your percentage divided by 100).")
         ),
         if(byArea) tags$p("In area mode, the gone fraction is also assumed to apply to invaded area."),
         if(byArea) tags$p("Note: Lake Superior is excluded from both area totals due to its disproportionate size.")

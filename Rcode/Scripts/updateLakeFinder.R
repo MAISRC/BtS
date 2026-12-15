@@ -41,7 +41,15 @@ url = paste0(
 ) #ADD THE DOW AS THE UNIQUE ID
 
 response = jsonlite::fromJSON(url, simplifyVector = FALSE) #RESPONSE CONTAINS MESSAGE, STATUS, AND TIMESTAMP, WHICH ARE NOT LIKELY TO BE PARTICULARLY USEFUL, AND THEN RESULT WHICH IS WHERE ALL THE DATA ARE.
-if(response$status != "SUCCESS") { return(NULL) }
+if(identical(response$status, "ERROR") &&
+    identical(response$message, "The requested lake survey data is not available.")) {
+  return(NULL)
+}
+
+if(!identical(response$status, "SUCCESS")) {
+  stop("Unexpected LakeFinder response for DOW ", dow, ": ",
+       response$message, call. = FALSE)
+}
 
 #THE FISH CATCHES ARE IN THE SURVEYS SUB-OBJECT, WHICH CONTAINS A SUB-OBJECT CALLED FISHCATCHSUMMARIES, WHICH CONTAINS INFO ON THE SPUE, SPECIES, TOTAL CATCH, TOTAL WEIGHT, GEAR USED, ETC.
 catches = dplyr::bind_rows(lapply(response$result$surveys, function(survey) {
