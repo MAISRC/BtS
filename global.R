@@ -392,7 +392,7 @@ excludeConnectionsStart = TRUE
 startingAcreFilter = 10
 startingRecency = min(IWL_allSources$year, na.rm=T) - 1
 endingRecency = max(IWL_allSources$year, na.rm=T) - 1
-startingKnown = 50
+startingKnown = 60
 startingHabitability = 50
 startingCounties = sort(unique(IWL_allSources$COUNTY))
 startingWBTypes = c("Lake or Pond", "Reservoir", "Riverine polygon", "Wetland")
