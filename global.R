@@ -298,6 +298,20 @@ GBIF_current = readRDS(GBIF_file)
 unlink(GBIF_file)
 IWL_allSources = bind_rows(IWL_allSources, GBIF_current)
 
+## CLEANED LAKEFINDER FISH SURVEY DATABASE -------------------------------------------
+LF_file = tempfile(fileext = ".rds")
+
+download.file(
+  "https://raw.githubusercontent.com/MAISRC/BtS/main/inputs/Dynamic/LakeFinder.rds",
+  destfile = LF_file,
+  mode = "wb"
+)
+
+LF_current = readRDS(LF_file) 
+
+unlink(LF_file)
+IWL_allSources = bind_rows(IWL_allSources, LF_current)
+
 # LOAD EFFORT MEASURES DATA SETS ------------------------------------------
 
 ## MN DNR INSPECTION RECORDS -------------------------------------------
@@ -357,18 +371,18 @@ names(taxa2pick)[names(taxa2pick) %in% speciesExcludedOnStart] =
 ## EXTIRPATIONS FROM DNR ---------------------------------------------------
 
 #DNR DOES HAVE A SMALL NUMBER OF INFESTATIONS THEY'VE DOCUMENTED THAT WE CAN USE TO RESET A FEW:
-extirps = data.frame(
-  DOW = c("02001400", "77015000", "27001400", "27009500"),
-  species = c("flowering rush", "eurasian or hybrid watermilfoil", "brazilian waterweed", "eurasian or hybrid watermilfoil"),
-  year = c(1968, 1994, 2007, 1998)
-)
-
-for(r in 1:nrow(extirps)) {
-  IWL_allSources = IWL_allSources %>% 
-    filter_out(DOW == extirps$DOW[r] & 
-                 species == extirps$species[r] &
-                 year <= extirps$year[r])
-}
+# extirps = data.frame(
+#   DOW = c("02001400", "77015000", "27001400", "27009500"),
+#   species = c("flowering rush", "eurasian or hybrid watermilfoil", "brazilian waterweed", "eurasian or hybrid watermilfoil"),
+#   year = c(1968, 1994, 2007, 1998)
+# )
+# 
+# for(r in 1:nrow(extirps)) {
+#   IWL_allSources = IWL_allSources %>% 
+#     filter_out(DOW == extirps$DOW[r] & 
+#                  species == extirps$species[r] &
+#                  year <= extirps$year[r])
+# }
 
 
 ## STARTING DF -------------------------------------------------------------

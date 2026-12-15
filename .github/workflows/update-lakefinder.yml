@@ -1,0 +1,67 @@
+name: Update LakeFinder data
+
+on:
+  # Run every Monday at 11:17 UTC.
+  schedule:
+    - cron: "17 11 * * 1"
+
+  # Also allow manual runs from GitHub's Actions tab.
+  workflow_dispatch:
+
+# Allow the workflow to commit the updated RDS.
+permissions:
+  contents: write
+
+# Prevent two refreshes from running simultaneously.
+concurrency:
+  group: update-occurrence-data
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  update-occurrence-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Set up R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+          
+      - name: Install Linux spatial dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libudunits2-dev libgdal-dev libgeos-dev libproj-dev \
+          libcurl4-openssl-dev libssl-dev libxml2-dev
+
+      - name: Install R packages
+        shell: Rscript {0}
+        run: |
+          install.packages(c("jsonlite", "dplyr", "sf", "future", "furrr"))
+
+      - name: Run LakeFinder download script
+        shell: Rscript {0}
+        run: |
+          dir.create("inputs/Dynamic", recursive = TRUE, showWarnings = FALSE)
+          source("Rcode/Scripts/updateLakeFinder.R")
+
+      - name: Commit updated RDS
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add inputs/Dynamic/LakeFinder.rds
+
+          if git diff --cached --quiet; then
+            echo "LakeFinder data have not changed."
+          else
+            git commit -m "Update cached LakeFinder data"
+            git push origin HEAD:main
+          fi
