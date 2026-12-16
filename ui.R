@@ -188,6 +188,10 @@ tags$header(
 
 tags$main(
   id = "map_main",
+
+  ### TUTORIAL ---------------------------------------------------------
+tutorialUI("tutorial_button", "Take a guided tour!"),
+br(),
   
 ### PURPOSE DIV ---------------------------------------------------------
 actionButton("purpose_button", 
@@ -274,7 +278,9 @@ shinyjs::hidden(tags$section(
            tags$li("Predict the state's current level of invasion saturation and"),
            tags$li("Analyze whether AIS prevention and management have slowed the spread of new invasions.")
          ),
-  tags$p(HTML("You'll also be able to consider the (many!) assumptions needed to even ask these questions! In fact, another goal of BtS is <i>to ensure we're having the same conversation about prevention effectiveness, one using the same assumptions and terminology</i>. Or, at least, to appreciate that the answers we get may depend on the assumptions we make!"))
+  tags$p(HTML("You'll also be able to consider the (many!) assumptions needed to even ask these questions! In fact, another goal of BtS is <i>to ensure we're having the same conversation about prevention effectiveness, one using the same assumptions and terminology</i>. Or, at least, to appreciate that the answers we get may depend on the assumptions we make!")),
+  tags$h3("...what's \"beating the spread\" mean?"),
+  tags$p("In sports betting, it's when a favorite wins by more (or an underdog loses by less) than an oddsmaker expects--you can bet on whether or not you think that'll happen. If you didn't know this term before, now you do! Here at MAISRC, we'd like to bet that Minnesota is beating the spread of AIS! (Note: Dr. Bajcz doesn't condone gambling and personally thinks sports betting is a menace to society. He still really likes the pun, though.)")
   )
 )),
 br(),
@@ -291,7 +297,11 @@ tags$section(
   
   #### INFESTATION MAP ---------------------------------------------------------
   tags$figure(
+    id = "map_figure",
     tags$figcaption(HTML("Waterbodies (points) with documented invader observations, <strong>given current settings (see next section)</strong>. Hover points for more information. <strong>Note: Shows invasions <em>ever</em> recorded, regardless of when; may not reflect <em>current</em> infestation statuses due to under-reporting, extirpations, filtering choices, etc.</strong>")),
+    div(
+      style = "width: fit-content;",
+      id = "map_download_div",
     downloadButton("download_map_records", 
                    label = HTML("Download data (CSV)."), 
                    icon = NULL, 
@@ -302,13 +312,17 @@ tags$section(
                    label = HTML("Download map (HTML)."), 
                    icon = NULL, 
                    class = "link-style-btn", 
-                   style = "padding: 0; border: none; background: none; cursor: pointer; text-align: left; margin-bottom: 10px; display: inline; margin-left: auto; margin-right: auto; text-wrap: wrap;"),
+                   style = "padding: 0; border: none; background: none; cursor: pointer; text-align: left; margin-bottom: 10px; display: inline; margin-left: auto; margin-right: auto; text-wrap: wrap;")
+    ),
     leafletOutput("infest_map", width = "100%", height = "450px"),
   ),
+  div(
+    id = "reporting_div",
   tags$h3(HTML("Know of invasions <em>not</em> shown?")),
   tags$p(HTML("Report using <a href= 'https://www.eddmaps.org/report/index.cfm#' target = '_blank'>EDDMapS!</a> Doing so helps everyone better understand Minnesota's invasion status. Once confirmed by the MN DNR, your report would appear here within a week.")),
   tags$h3(HTML("Know of a past invasion that died out or was exterminated but is still shown?")),
   tags$p(HTML("Contact <a href = 'mailto:maisrc@umn.edu' target = '_blank'>MAISRC</a> (put \"Beating the Spread\" in the subject line)! We'd like to know more about instances of past-but-not-still-existing invasions."))
+  )
 ),
 br(),
 
@@ -326,6 +340,7 @@ shinyjs::hidden(
   uiOutput("overfiltering_warning"), 
   
 tags$fieldset(
+  id = "filtering_fieldset",
   tags$legend("Think of this as the dashboard's \"What if?\" area. Here, you can set or change certain assumptions about which reported observations are considered and how. What would happen if..."),
   
   fluidRow(
@@ -611,6 +626,7 @@ shinyjs::hidden(
          
     #### SATURATION ESTIMATE ---------------------------------------------------------
     tags$figure(
+      id = "saturation_fig_div",
       uiOutput("saturation_caption"),
       textOutput("saturation_percentage"),
       textOutput("saturation_context")
@@ -643,7 +659,7 @@ actionButton("prevention_actions_button",
              `aria-expanded` = "false"),
 hidden(tags$section(
   id = "prevention_actions_div",
-  
+  div(id = "all_prevent_content",
   fluidRow(
          pickerInput("effort_meas",
                      label = "Measure of effort", 
@@ -672,6 +688,7 @@ hidden(tags$section(
                    style = "padding: 0; border: none; background: none; cursor: pointer; text-align: left; margin-bottom: 10px; display: inline; margin-left: auto; margin-right: auto; text-wrap: wrap;"),
     plotlyOutput("effort_graph", width = "100%", height = "500px")
   ))
+  )
   
 )),
 
@@ -685,8 +702,8 @@ br(),
 
 #Insert a footer with links, contact info, funding credits, and current version number.
 tags$footer(
-HTML("<br>Beating The Spread was created by the Minnesota Aquatic Invasive Species Research Center at the University of Minnesota by <address><a href='mailto:bajcz003@umn.edu'>Dr. Alex Bajcz (bajcz003@umn.edu)</a></address>.<br>
-App last updated Dec. 15 2026. Version 0.1.7. MAISRC is committed to FAIR data practices. All code and data are available on the app's <a href='https://github.com/MAISRC/BtS' target='_blank' rel='noopener noreferrer' aria-label='GitHub Profile'>
+HTML("<br>Beating The Spread was created by the Minnesota Aquatic Invasive Species Research Center at the University of Minnesota by <address><a href='mailto:bajcz003@umn.edu' id = 'referral_link'>Dr. Alex Bajcz (bajcz003@umn.edu)</a></address>.<br>
+App last updated Dec. 16 2026. Version 0.1.8. MAISRC is committed to FAIR data practices. All code and data are available on the app's <a href='https://github.com/MAISRC/BtS' target='_blank' rel='noopener noreferrer' aria-label='GitHub Profile'>
   <svg height='24' width='24' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'>
     <path d='M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z'></path>
   </svg>Github Repository.

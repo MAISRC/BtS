@@ -16,6 +16,7 @@ shinyServer(function(input, output, session) {
   effortovertime_download = reactiveVal(FALSE) #A COPY OF THE RENDERED CHANGE OVER TIME GRAPH.
   effort_data4download = reactiveVal(FALSE)
   satovertime_download = reactiveVal(FALSE) #A COPY OF THE RENDERED CHANGE IN SATURATION OVER TIME GRAPH.
+  tutorial_start = reactiveVal(rnorm(1))
   
 # NON-MODULARIZED SERVER CODE -------------------------------------
 
@@ -529,6 +530,8 @@ observeEvent(curr_map_sf(), ignoreInit = TRUE, {
 })
   
 # LOAD MODULES ----------------------------------------------------
+  
+tutorialServer("tutorial_button", tutorialsDF, beforeList, state = list(tutorial_start = tutorial_start))
 
 # OBSERVERS ---------------------------------------------------------------
 
@@ -1111,7 +1114,7 @@ observeEvent(input$exclude_rares, {
     }
   )
 
-# ACCORDIAN OBSERVERS -----------------------------------------------------
+## ACCORDIAN OBSERVERS -----------------------------------------------------
   observeEvent(input$purpose_button, {
     
     if(checkIfEven(input$purpose_button)) {
@@ -1398,6 +1401,33 @@ observeEvent(input$exclude_rares, {
     toggleAriaExpanded("prevention_actions_button")
   })
   
+
+# TUTORIAL PREP -----------------------------------------------------------
+
+  #POP ALL THE REGIONS OPEN THAT MIGHT BE CLOSED.
+observeEvent(tutorial_start(), ignoreInit = TRUE, {
+  
+  if(checkIfEven(input$scope_filtering_button)) {
+    shinyjs::click("scope_filtering_button")
+  }
+  
+  if(!checkIfEven(input$infest_map_button)) { #NEEDS REVERSING BECAUSE IT STARTS OPEN
+    shinyjs::click("infest_map_button")
+  }
+  
+  if(checkIfEven(input$infest_graph_button)) {
+    shinyjs::click("infest_graph_button")
+  }
+  
+  if(checkIfEven(input$saturation_button)) {
+    shinyjs::click("saturation_button")
+  }
+  
+  if(checkIfEven(input$prevention_actions_button)) {
+    shinyjs::click("prevention_actions_button")
+  }
+  
+})  
   
   # SETTINGS ----------------------------------------------------------------
   

@@ -17,10 +17,14 @@ library(readr)
 library(readxl)
 library(knitr)
 library(htmlwidgets) #FOR SAVEWIDGET
+library(jsonlite) #FOR LOADING JSON FILES
+library(htmltools) #FOR SHINYTUTORIAL
 
 # GLOBAL OPTIONS ------------------------------------------
 
 # LOAD MODULES ----------------------------------------------------
+
+source("Rcode/Modules/tutorialModule.R")
 
 # CONVENIENCE FUNCTIONS --------------------------------
 
@@ -406,4 +410,41 @@ startingDF = IWL_allSources %>%
     wb_class %in% startingWBTypes,
     !species %in% speciesExcludedOnStart,
     year > startingRecency
+)
+
+
+## TUTORIAL INPUT OBJ ---------------------------------------------------------
+
+tutorialsDF = data.frame(
+  Els = c("", "#infest_map", "#map_download_div", "#reporting_div",
+          "#scope_filtering_div", "#infest_graph_div", "#saturation_fig_div", "#prevention_actions_div", "#purpose_button", "#referral_link"),
+  infoDirs = c("none", "top", "right", "bottom", "top", "top", "left", "top", "bottom", "top"),
+  infoText = c(
+  "Welcome to \"Beating The Spread\" (BtS for short), powered by the Minnesota Aquatic Invasive Species Research Center (MAISRC) at the University of Minnesota! Let's show you around. (Heads up: Don't resize the screen during the tutorial!)",
+  "BtS's #1 goal is to pull together data from many (six, at time of writing) sources to assemble as complete a picture of Minnesota's current AIS invasion status as possible. This map shows which waterbodies may currently be invaded, according to those data. The map can be panned and zoomed, and its points can be hovered for more info.",
+  "Note: All the graphs and data in BtS are downloadable with the click of a button! Look for links like these throughout the app!",
+  "If you know of any invasions that aren't being shown, it's possible they haven't been reported yet. If that's the case, we encourage you to report them! Similarly, if you have information to suggest an invasion shown is no longer occurring, report that too! BtS's #2 goal is to enlist everyone's help in ensuring an accurate picture of Minnesota's current AIS invasion status.",
+  "Of course, even just compiling all these data to show them to you requires making many assumptions, including what waterbodies to consider, what invaders to include, what sources to pull from, etc. The app starts with default settings in place, but you can customize all its assumptions in this section.",
+  "BtS's #3 goal is to help you visualize the data it's compiled in informative ways. In this section, you can explore how the rate of new AIS invasions has changed over the years (as a function of your assumptions)...",
+  "...and, in this section, you can explore how close to \"fully invaded\" Minnesota's waterbodies are (also as a function of your assumptions).",
+  "This last section's still a work in progress! It shows some measures of how Minnesota has invested our state's time, money, and personnel over the years towards preventing and managing AIS. Watch this space as we continue to compile data!",
+  "That's the quick version--to learn more, check out this section; we explain our motivations for building BtS in more detail here!",
+  "If you have questions or concerns, don't hesitate to reach out to Dr. Bajcz, the app's developer/maintainer!"
+  ),
+  continueLabs = c(rep("Continue", 9), "End")
+)
+
+beforeList = list(
+  function(session, state) {
+    state$tutorial_start(rnorm(1))
+  },
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL
 )

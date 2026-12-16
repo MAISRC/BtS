@@ -21,7 +21,7 @@ concurrency:
 jobs:
   update-occurrence-data:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
 
     steps:
       - name: Download repository

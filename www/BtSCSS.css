@@ -382,7 +382,7 @@ a.leaflet-control-zoom-out, a.leaflet-control-zoom-in {
 }
 
 section#infest_graph_div, section#scope_filtering_div, 
-section#infest_map_div, section#prevention_actions_div,
+section#infest_map_div, section#saturation_div,
 section#purpose_div, section#prevention_actions_div {
   max-width: 80%;
   width: 80%;
@@ -484,4 +484,10 @@ button.bs-select-all, button.bs-deselect-all {
   max-width: 50%;
   width: 100%;
   min-width: unset;
+}
+
+/* OTHERWISE, GETS NEGATIVE MARGINS AND STUFF SPILLS OUT! */
+.row {
+  margin-left: 5px !important;
+  margin-right: 5px !important;
 }

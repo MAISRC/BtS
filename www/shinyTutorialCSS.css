@@ -1,0 +1,130 @@
+/* DEFAULT CUSTOM PROPERTIES--ADJUST THESE TO ADJUST THEMING OF THE TUTORIAL MORE EASILY! REPLACE THEIR CURRENT SPECIFICATIONS WITH WHATEVER YOU'D PREFER. */
+:root {
+  --tutorial-overlay-color: rgb(0 0 0 / 0.75);
+  --tutorial-arrow-color: #900021;
+  --tutorial-panel-background: white;
+  --tutorial-panel-color: #222;
+  --tutorial-focus-background: white;
+  --tutorial-border-radius: 5px;
+  --tutorial-focus-outline: white;
+  --tutorial-button-hover-background: #ececec;
+}
+
+/* USE THIS RULE TO STYLE THE CONTINUATION BUTTONS CREATED DURING THE TUTORIAL */
+.tutorial-continue {
+}
+
+#tutorial-buttons-div {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* MAKE THE CONTINUE BUTTON HAVE A HOVER EFFECT. */
+.tutorial-next button:hover {
+  background: var(--tutorial-button-hover-background, #ececec);
+  color: black !important;
+}
+
+/* APPLY TO THE BEFORE PSEUDOCLASS OF THE BODY ELEMENT A MOSTLY OPAQUE LAYER WHEN THE TUTORIAL STARTS */
+body.tutorial-active::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: var(--tutorial-overlay-color, rgb(0 0 0 / 0.75));
+  z-index: 1000;
+  pointer-events: none;
+}
+
+/* HOWEVER, PULL OUT THE ELEMENT(S) BEING FOCUSED IN THE CURRENT STEP BY FORCING IT ABOVE THE OPAQUE LAYER */
+.tutorial-focus {
+  position: relative;
+  z-index: 1001;
+  background-color: var(--tutorial-focus-background, white);
+  border-radius: var(--tutorial-border-radius, 6px); 
+  /* outline: 3px solid var(--tutorial-focus-outline, white);
+  outline-offset: 2px; WHEN I TRIED THIS SUGGESTION, NOT ALL FOCUSED ELEMENTS WOULD NOT BE DIMMED. */
+}
+
+/* DRAW AN ARROW FROM THE TUTORIAL STEP EXPLAINER TEXT TO THE HIGHLIGHTED ELEMENT. */
+.tutorial-arrow {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1002;
+      pointer-events: none;
+}
+
+/* PLACE THE DIV CONTAINING THE EXPLAINER TEXT AND CONTINUE BUTTON AT THE END OF THE ARROW. */
+.tutorial-next {
+  position: fixed;
+  z-index: 1003;
+  transform: translate(-50%, -50%);
+  padding: 8px 14px;
+  border: 3px solid #7A0019;
+  border-radius: var(--tutorial-border-radius, 5px);
+  background: var(--tutorial-panel-background, white);
+  color: var(--tutorial-panel-color, #222);
+  cursor: pointer;
+  width: min(600px, max(280px, 33dvw));
+  max-width: calc(100dvw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  box-sizing: border-box;
+}
+
+/* HAVE A SHADOW PULSE HEARTBEAT ANIMATION ON THE ARROW. */
+.tutorial-arrow line {
+
+  stroke: var(--tutorial-arrow-color, #7A0019); /* THIS SYNTAX MEANS USE X UNLESS IT ISN'T SPECIFIED, IN WHICH CASE FALL BACK TO Y. THE FORMER IS A VARIABLE SET IN THE CUSTOM PROPERTIES SET ON ROOT AT THE TOP. */
+  animation: pulseLine 2.5s ease-in-out infinite;
+
+}
+
+.tutorial-arrow marker path {
+  fill: var(--tutorial-arrow-color, #7A0019);
+}
+
+@keyframes pulseLine {
+
+  0%,100% {
+    filter: drop-shadow(0 0 2px white);
+  }
+
+  50% {
+    filter: drop-shadow(0 0 10px white);
+  }
+
+}
+
+/* PUT A THROBBING EFFECT ON THE CONTENTS OF THE EXPLAINER TEXT DIV. */
+.tutorial-continue {
+
+  animation: pulseContinue 2.5s ease-in-out infinite;
+  transform-origin: center;
+
+}
+
+@keyframes pulseContinue {
+
+  0%,100% {
+    box-shadow: 0 0 0 0 rgb(0 0 0 / 0);
+  }
+
+  50% {
+    box-shadow: 0 0 0 5px rgb(0 0 0 / 0.2); 
+  }
+
+}
+
+/* IF A USER HAS SET THEIR BROWSER TO SUPPRESS MOTION ANIMATIONS, RESPECT THAT BY REMOVING THEM. */
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-arrow line, .tutorial-continue {
+    animation: none;
+  }
+}
+
+body.tutorial-active .leaflet-control-attribution,
+body.tutorial-active .leaflet-control-zoom a {
+  background-color: transparent;
+}
